@@ -21,7 +21,7 @@
   html, body { touch-action: none; overscroll-behavior: none; }
   body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   canvas { display: block; }
-  #soundButton {
+  button {
     font: inherit;
     color: inherit;
     background: #2b2622;
@@ -29,13 +29,22 @@
     border-radius: 6px;
     padding: 6px 12px;
   }
+  button.picked { background: #4fc64a; color: #10240f; }
+  #editorBar { text-align: center; }
+  #editorBar[hidden] { display: none; }
+  #editorBar button { margin: 2px; padding: 5px 9px; }
   p { margin: 6px; font-size: 14px; text-align: center; }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
+<div id="editorBar" hidden>
+  <div id="tools"></div>
+  <div id="actions"></div>
+</div>
 <p><span id="help">Arrow keys or WASD: move &nbsp; | &nbsp; Space: throw slime</span> &nbsp;
-<button id="soundButton" type="button" tabindex="-1">Sound (M): <span id="sound">on</span></button></p>
+<button id="soundButton" type="button" tabindex="-1">Sound (M): <span id="sound">on</span></button>
+<button id="menuButton" type="button" tabindex="-1">Menu (Esc)</button></p>
 
 <script>
 // =============================================
@@ -49,6 +58,7 @@ const FIRE_SPEED = 4.6;          // how fast the fires are on level 1
 const FIRE_SPEED_PER_LEVEL = 0.3;
 const FIRE_TOP_SPEED = 6.2;
 const START_LIVES = 3;
+const TWO_PLAYER_LIVES = 5;      // two players share these
 
 const FREEZE_TIME = 10;          // how long the first freeze lasts
 const FREEZE_SHRINK_EVERY = 30;  // lose 1 second of freeze each time this passes
@@ -65,7 +75,19 @@ const SLOW_AMOUNT = 0.5;         // 0.5 means half speed
 const CROWN_POINTS = 500;        // crown points on level 1
 const CROWN_POINTS_PER_LEVEL = 250;  // each level after that adds this much
 const CROWN_TIME = 9;            // how long a crown stays before it vanishes
-const CROWN_SPOT = { x: 9, y: 9 };   // the middle of the maze: column 9, row 9
+
+const BOSS_LEVEL = 5;            // the boss waits after the four castle rooms
+const BOSS_HEALTH = 8;           // slime hits needed to win with one player
+const BOSS_HEALTH_TWO = 12;      // slime hits needed with two players
+const BOSS_HELPER_SPEED = 0.55;  // the small fires only go about half speed here
+const BOSS_SPEED = 2.6;
+const BOSS_ANGRY_SPEED = 3.4;    // he speeds up when half his health is gone
+const BOSS_ATTACK_TIME = 3.5;    // seconds between fireball attacks
+const BOSS_ANGRY_ATTACK_TIME = 2.4;
+const BOSS_FREEZE_TIME = 4;      // a Frost Orb only holds him this long
+const BOSS_POINTS = 5000;
+const BOSS_SLIME_RELOAD = 1.2;   // slime is faster to throw in a boss fight
+const FIREBALL_SPEED = 6.5;
 
 const VOLUME = 0.25;             // 0 is silent, 1 is very loud
 
@@ -75,7 +97,8 @@ const FROZEN_FIRE_POINTS = [200, 400, 800, 1600];
 
 // ---------- THE LEVELS ----------
 // # wall   . coin   o Frost Orb   S Sir Gloop's start   F a fire's start
-// Every maze must be 19 squares wide and 21 squares tall, with one S and four F's.
+// B the boss's start (only on a boss level)
+// Every maze must be 19 squares wide and 21 squares tall, with one S and one to four F's.
 // "bricks" is the wall colors: the gaps, the top bricks, then the bottom bricks.
 const LEVELS = [
   {
@@ -186,6 +209,34 @@ const LEVELS = [
       "###################",
     ],
   },
+  {
+    name: "The Inferno King",
+    boss: true,
+    bricks: ["#1c1210", "#54302a", "#432521"],
+    maze: [
+      "###################",
+      "#.................#",
+      "#.###.#.#.#.#.###.#",
+      "#.#.............#.#",
+      "#.#.###.#.#.###.#.#",
+      "#o...............o#",
+      "#.#.#.#.###.#.#.#.#",
+      "#........B........#",
+      "#.###.#.#.#.#.###.#",
+      "#..F...........F..#",
+      "#.#.#.#.#.#.#.#.#.#",
+      "#.................#",
+      "#.###.#.#.#.#.###.#",
+      "#.................#",
+      "#.#.#.#.###.#.#.#.#",
+      "#o...............o#",
+      "#.#.###.#.#.###.#.#",
+      "#.#.............#.#",
+      "#.###.#.#.#.#.###.#",
+      "#........S........#",
+      "###################",
+    ],
+  },
 ];
 const ROWS = LEVELS[0].maze.length;
 const COLS = LEVELS[0].maze[0].length;
@@ -201,17 +252,27 @@ const sharpness = window.devicePixelRatio || 1;   // keeps it crisp on any scree
 canvas.width = WIDTH * sharpness;
 canvas.height = HEIGHT * sharpness;
 // Fit the screen: never wider than the page, and never too tall for it.
-const TALLEST = (86 * WIDTH) / HEIGHT;
-canvas.style.width = `min(${WIDTH}px, 98vw, ${TALLEST}vh)`;
-canvas.style.width = `min(${WIDTH}px, 98vw, ${TALLEST}dvh)`;   // better on phones
+// "percent" is how much of the page's height the game may use.
+function fitCanvas(percent) {
+  const widest = (percent * WIDTH) / HEIGHT;
+  canvas.style.width = `min(${WIDTH}px, 98vw, ${widest}vh)`;
+  canvas.style.width = `min(${WIDTH}px, 98vw, ${widest}dvh)`;   // better on phones
+}
+fitCanvas(86);
 
 // Is this a touch screen, like a phone? Then the instructions should say so.
-let usingTouch = false;
-function showTouchHelp() {
-  usingTouch = true;
-  document.getElementById("help").textContent = "Swipe: move   |   Tap: throw slime";
+let usingTouch = window.matchMedia("(pointer: coarse)").matches;
+function showHelp() {
+  let text = usingTouch ? "Swipe: move   |   Tap: throw slime"
+                        : "Arrow keys or WASD: move   |   Space: throw slime";
+  if (state === "title") text = usingTouch ? "Tap to choose" : "Up and down, then Space to choose";
+  else if (state === "editor") text = "Draw on the maze, then press Play";
+  else if (mode.players === 2) {
+    text = usingTouch ? "Left side: green   |   Right side: pink"
+                      : "Green: WASD + Space   |   Pink: arrows + Enter";
+  }
+  document.getElementById("help").textContent = text;
 }
-if (window.matchMedia("(pointer: coarse)").matches) showTouchHelp();
 ctx.scale(sharpness, sharpness);
 
 // ---------- DIRECTIONS ----------
@@ -230,8 +291,11 @@ function isOpposite(a, b) {
 }
 
 // ---------- THE GAME'S MEMORY ----------
-let state = "title";   // title, ready, playing, melting, levelup, initials or gameover
+let state = "title";   // title, ready, playing, melting, levelup, initials, gameover or editor
 let stateTime = 0;     // seconds spent in this state
+let mode = { players: 1, kind: "castle" };   // kind is castle, boss or custom
+let won = false;       // did the last game end with a win?
+let menuChoice = 0;    // which line of the menu is lit up
 let score = 0;
 let lives = START_LIVES;
 let level = 1;
@@ -241,10 +305,13 @@ let coinsLeft = 0;
 let coinsAtStart = 0;  // how many coins this level began with
 let crownsShown = 0;   // how many crowns have appeared this level (2 at most)
 let crownLeft = 0;     // seconds until the crown vanishes, 0 means no crown
-let hero = null;
+let crownSpot = { x: 9, y: 9 };   // where crowns appear: the middle of the maze
+let heroes = [];       // one slime, or two in two player mode
+let melted = null;     // the slime that was just hit
 let fires = [];
+let boss = null;       // the Inferno King, only on a boss level
+let fireballs = [];    // the boss's fireballs in the air
 let slimes = [];       // the blobs of slime in the air
-let reload = 0;
 let freezeLeft = 0;
 let eatenOrbs = [];    // orbs waiting to come back
 let orbsEaten = 0;     // how many orbs have been eaten this level
@@ -260,6 +327,7 @@ const CALM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function setState(newState) {
   state = newState;
   stateTime = 0;
+  showHelp();
 }
 
 function isWall(col, row) {
@@ -270,15 +338,17 @@ function isWall(col, row) {
 function newGame() {
   stopSounds();
   score = 0;
-  lives = START_LIVES;
-  level = 1;
+  lives = mode.players === 2 ? TWO_PLAYER_LIVES : START_LIVES;
+  level = mode.kind === "boss" ? BOSS_LEVEL : 1;
   playTime = 0;
+  won = false;
   loadLevel();
 }
 
 // Which castle room is this level? After the last one, go back to the first.
 // The fires keep getting faster, so it is still harder the second time around.
 function levelInfo(number) {
+  if (mode.kind === "custom") return customRoom();
   return LEVELS[(number - 1) % LEVELS.length];
 }
 
@@ -288,43 +358,106 @@ function loadLevel() {
   coinsAtStart = coinsLeft;
   crownsShown = 0;
   crownLeft = 0;
+  crownSpot = findCrownSpot();
+  boss = levelInfo(level).boss ? makeBoss() : null;
   eatenOrbs = [];
   orbsEaten = 0;
   placeEveryone();
 }
 
-// Put Sir Gloop and the fires back at their starting squares.
-function placeEveryone() {
-  const fireStarts = [];
-  levelInfo(level).maze.forEach((line, row) => {
-    line.split("").forEach((square, col) => {
-      if (square === "S") hero = makeMover(col, row);
-      if (square === "F") fireStarts.push({ col, row });
-    });
-  });
+// Crowns go in the middle. If that is a wall, use the closest square he can reach.
+function findCrownSpot() {
+  let best = { x: 9, y: 9 };
+  let bestDistance = Infinity;
+  for (const key of reachableSquares(grid).keys()) {
+    const [x, y] = key.split(",").map(Number);
+    const distance = Math.hypot(x - 9, y - 9);
+    if (distance < bestDistance) {
+      best = { x, y };
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+// Spread out from the S square, like spilled water, to find every square that
+// can be reached. The answer remembers how many steps away each one is.
+function reachableSquares(maze) {
+  const steps = new Map();
+  const toVisit = [];
+  maze.forEach((line, row) => [...line].forEach((square, col) => {
+    if (square === "S") {
+      toVisit.push([col, row]);
+      steps.set(col + "," + row, 0);
+    }
+  }));
+  for (const [col, row] of toVisit) {
+    for (const dir of ALL_DIRECTIONS) {
+      const key = (col + dir.x) + "," + (row + dir.y);
+      const square = maze[row + dir.y] && maze[row + dir.y][col + dir.x];
+      if (!square || square === "#" || steps.has(key)) continue;
+      steps.set(key, steps.get(col + "," + row) + 1);
+      toVisit.push([col + dir.x, row + dir.y]);
+    }
+  }
+  return steps;
+}
+
+const HERO_LOOKS = [
+  { name: "Sir Gloop", light: "#8cf07f", dark: "#3aa838", outline: "#1f6b20",
+    feet: "#2c7d2a", feather: "#e0364a", slime: "#4fc64a", splat: "#7be675", drip: "#3a9a36" },
+  { name: "Dame Goo", light: "#ffb3e2", dark: "#d94fa5", outline: "#7d1f5b",
+    feet: "#a8327c", feather: "#3f9bff", slime: "#ff6cc0", splat: "#ffa3da", drip: "#b13a86" },
+];
+
+const FIRE_LOOKS = [
+  { name: "Blaze",   color: "#e5392d", glow: "#ff8a5c" },
+  { name: "Flicker", color: "#ff9420", glow: "#ffd257" },
+  { name: "Sparky",  color: "#b05cf0", glow: "#dcaaff" },
+  { name: "Cinder",  color: "#3f7bff", glow: "#a9d4ff" },
+];
+
+// Make the slimes and fires, standing on their S and F squares.
+function makeCharacters(maze) {
+  heroes = [];
+  fires = [];
+  maze.forEach((line, row) => [...line].forEach((square, col) => {
+    if (square === "S") heroes.push(makeHero(col, row, HERO_LOOKS[0]));
+    if (square === "F" && fires.length < FIRE_LOOKS.length) {
+      const fire = makeMover(col, row);
+      Object.assign(fire, FIRE_LOOKS[fires.length]);
+      fire.home = { col, row };
+      fire.resting = fires.length * 1.5;   // fires wake up one at a time
+      fire.frozen = false;
+      fire.slow = 0;
+      fires.push(fire);
+    }
+  }));
+}
+
+function makeHero(col, row, look) {
+  const hero = makeMover(col, row);
+  hero.look = look;
   hero.wanted = null;
   hero.facing = UP;
+  hero.reload = 0;     // seconds until this slime can throw again
+  return hero;
+}
 
-  const looks = [
-    { name: "Blaze",   color: "#e5392d", glow: "#ff8a5c" },
-    { name: "Flicker", color: "#ff9420", glow: "#ffd257" },
-    { name: "Sparky",  color: "#b05cf0", glow: "#dcaaff" },
-    { name: "Cinder",  color: "#3f7bff", glow: "#a9d4ff" },
-  ];
-  fires = looks.map((look, i) => {
-    const fire = makeMover(fireStarts[i].col, fireStarts[i].row);
-    fire.name = look.name;
-    fire.color = look.color;
-    fire.glow = look.glow;
-    fire.home = fireStarts[i];
-    fire.resting = i * 1.5;   // fires wake up one at a time
-    fire.frozen = false;
-    fire.slow = 0;
-    return fire;
-  });
+// Put the slimes and the fires back at their starting squares.
+function placeEveryone() {
+  makeCharacters(levelInfo(level).maze);
+  if (mode.players === 2) {
+    // The second slime starts on an open square next to the first.
+    const first = heroes[0];
+    const side = [RIGHT, LEFT, UP, DOWN].find(dir => canGo(first, dir)) || { x: 0, y: 0 };
+    heroes.push(makeHero(first.col + side.x, first.row + side.y, HERO_LOOKS[1]));
+  }
+  melted = null;
+  fireballs = [];
+  if (boss) sendBossHome();   // he keeps the damage he has taken
 
   slimes = [];
-  reload = 0;
   freezeLeft = 0;
   popups = [];
   particles = [];
@@ -527,6 +660,11 @@ function initialsKey(event) {
 
 // ---------- KEYBOARD ----------
 document.addEventListener("keydown", event => {
+  if (state === "editor" && event.code === "KeyZ" && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    undo();
+    return;
+  }
   // Leave browser shortcuts like Ctrl+S and Ctrl+D alone.
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   startAudio();
@@ -535,45 +673,124 @@ document.addEventListener("keydown", event => {
     return;
   }
   if (event.code === "KeyM" && !event.repeat) toggleMute();
-  if (KEYS[event.code]) {
+  if (event.code === "Escape" && !event.repeat) goBack();
+  const dir = KEYS[event.code];
+  if (dir) {
     event.preventDefault();   // stops the page from scrolling
-    if (hero) hero.wanted = KEYS[event.code];
+    // With two players, the arrow keys belong to the second slime.
+    const player = mode.players === 2 && event.code.startsWith("Arrow") ? 1 : 0;
+    if (state === "title") moveMenu(dir);
+    else if (state !== "editor") steer(player, dir);
   }
-  if (event.code === "Space") {
+  if (event.code === "Space" || event.code === "Enter") {
     event.preventDefault();
-    if (!event.repeat) mainAction();
+    const player = mode.players === 2 && event.code === "Enter" ? 1 : 0;
+    if (!event.repeat) mainAction(player);
   }
 });
 
+function steer(player, dir) {
+  if (heroes[player]) heroes[player].wanted = dir;
+}
+
 // What Space does on a keyboard, and what a tap does on a phone
-function mainAction() {
-  if (state === "title") newGame();
+function mainAction(player = 0) {
+  if (state === "title") menuItems()[menuChoice].choose();
   else if (state === "gameover" && stateTime > 0.7) newGame();
   else if (state === "initials" && stateTime > 0.7) nextInitial();
-  else if (state === "playing") throwSlime();
+  else if (state === "playing") throwSlime(heroes[player]);
 }
+
+// ---------- THE MENU ----------
+function menuItems() {
+  return [
+    { label: "1 Player", choose: () => startMode(1, "castle") },
+    { label: "2 Players", choose: () => startMode(2, "castle") },
+    { label: "Boss Fight", choose: () => startMode(1, "boss") },
+    { label: "Maze Editor", choose: openEditor },
+  ];
+}
+
+function startMode(players, kind) {
+  mode = { players, kind };
+  newGame();
+}
+
+function moveMenu(dir) {
+  const count = menuItems().length;
+  if (dir === UP) menuChoice = (menuChoice + count - 1) % count;
+  if (dir === DOWN) menuChoice = (menuChoice + 1) % count;
+}
+
+function openMenu() {
+  stopSounds();
+  closeEditor();
+  mode = { players: 1, kind: "castle" };
+  level = 1;
+  loadLevel();         // fill the maze so there is something behind the menu
+  setState("title");
+}
+
+// Escape goes back one step: from your own maze to the editor, or to the menu.
+function goBack() {
+  if (mode.kind === "custom" && state !== "editor") openEditor();
+  else if (state !== "title") openMenu();
+}
+
+const MENU_ROW = 38;   // height of each line in the menu
+function menuTop() {
+  return TOP_BAR + (ROWS * TILE) / 2 - (menuItems().length * MENU_ROW) / 2 + 24;
+}
+
+// Turn a mouse or finger spot on the page into a spot on the canvas.
+function canvasSpot(event) {
+  const box = canvas.getBoundingClientRect();
+  return {
+    x: (event.clientX - box.left) / box.width * WIDTH,
+    y: (event.clientY - box.top) / box.height * HEIGHT,
+  };
+}
+
+canvas.addEventListener("pointerdown", event => {
+  if (event.pointerType === "touch") usingTouch = true;
+  if (state !== "title") return;
+  const spot = canvasSpot(event);
+  const choice = Math.floor((spot.y - menuTop()) / MENU_ROW);
+  if (!menuItems()[choice] || spot.x < 100 || spot.x > WIDTH - 100) return;
+  startAudio();
+  menuChoice = choice;
+  menuItems()[choice].choose();
+});
 
 // ---------- TOUCH ----------
 // Swipe to steer, tap to throw slime. You can keep your finger down and
 // swipe again and again without lifting it.
 const SWIPE_DISTANCE = 22;   // how far a finger must slide to count, in pixels
-let finger = null;           // where the finger started, or null if not touching
+const fingers = new Map();   // every finger on the screen, and where it started
 const soundButton = document.getElementById("soundButton");
 
 document.addEventListener("touchstart", event => {
-  if (event.target.closest("#soundButton")) return;   // let the button work
+  if (event.target.closest("button")) return;   // let buttons work
   event.preventDefault();
-  if (!usingTouch) showTouchHelp();
-  if (finger) return;                                 // ignore extra fingers
-  const touch = event.changedTouches[0];
-  finger = { id: touch.identifier, x: touch.clientX, y: touch.clientY, swiped: false };
+  if (!usingTouch) {
+    usingTouch = true;
+    showHelp();
+  }
+  if (state === "title" || state === "editor") return;   // these use pointer events
+  for (const touch of event.changedTouches) {
+    // With two players, each one gets half of the screen.
+    const player = mode.players === 2 && touch.clientX > window.innerWidth / 2 ? 1 : 0;
+    if (mode.players === 1 && fingers.size > 0) continue;   // ignore extra fingers
+    fingers.set(touch.identifier, { x: touch.clientX, y: touch.clientY, player, swiped: false });
+  }
 }, { passive: false });
 
 document.addEventListener("touchmove", event => {
-  if (!finger) return;
+  if (fingers.size === 0) return;
   event.preventDefault();
   for (const touch of event.changedTouches) {
-    if (touch.identifier !== finger.id) continue;
+    const finger = fingers.get(touch.identifier);
+    if (!finger) continue;
     const moveX = touch.clientX - finger.x;
     const moveY = touch.clientY - finger.y;
     if (Math.max(Math.abs(moveX), Math.abs(moveY)) < SWIPE_DISTANCE) continue;
@@ -584,8 +801,8 @@ document.addEventListener("touchmove", event => {
     else dir = moveY > 0 ? DOWN : UP;
     if (state === "initials") {
       if (stateTime > 0.7) moveInitials(dir);
-    } else if (hero) {
-      hero.wanted = dir;
+    } else {
+      steer(finger.player, dir);
     }
     finger.x = touch.clientX;
     finger.y = touch.clientY;
@@ -594,16 +811,21 @@ document.addEventListener("touchmove", event => {
 }, { passive: false });
 
 document.addEventListener("touchend", event => {
-  if (!finger) return;
   for (const touch of event.changedTouches) {
-    if (touch.identifier !== finger.id) continue;
+    const finger = fingers.get(touch.identifier);
+    if (!finger) continue;
     startAudio();
-    if (!finger.swiped) mainAction();
-    finger = null;
+    if (!finger.swiped) mainAction(finger.player);
+    fingers.delete(touch.identifier);
   }
 });
 
-document.addEventListener("touchcancel", () => { finger = null; });
+document.addEventListener("touchcancel", () => fingers.clear());
+
+document.getElementById("menuButton").addEventListener("click", event => {
+  goBack();
+  event.currentTarget.blur();
+});
 
 soundButton.addEventListener("click", () => {
   startAudio();
@@ -640,7 +862,7 @@ function chooseHeroDirection(h) {
   return canGo(h, h.wanted) ? h.wanted : h.dir;
 }
 
-function moveHero(dt) {
+function moveHero(hero, dt) {
   // Turning around is allowed at any time, even between squares.
   if (hero.dir && isOpposite(hero.wanted, hero.dir)) {
     hero.col += hero.dir.x;
@@ -650,6 +872,12 @@ function moveHero(dt) {
     hero.facing = hero.wanted;
   }
   slide(hero, HERO_SPEED * dt, chooseHeroDirection, eatSquare);
+}
+
+// The slime closest to a mover. With one player, that is always Sir Gloop.
+function nearestHero(mover) {
+  const distance = hero => Math.hypot(hero.col - mover.col, hero.row - mover.row);
+  return heroes.reduce((best, hero) => distance(hero) < distance(best) ? hero : best);
 }
 
 function eatSquare(h) {
@@ -667,13 +895,14 @@ function eatSquare(h) {
     const wait = ORB_RETURN_TIME + orbsEaten * ORB_RETURN_EXTRA;
     eatenOrbs.push({ col: h.col, row: h.row, wait });
     orbsEaten += 1;
-    startFreeze();
+    startFreeze(h);
   }
 }
 
 // ---------- THE FIRES ----------
 // Each fire picks a square to aim for. That is its personality!
 function fireTarget(fire) {
+  const hero = nearestHero(fire);
   const heroSquare = { col: hero.col, row: hero.row };
 
   if (fire.name === "Flicker") {
@@ -720,6 +949,7 @@ function chooseFireDirection(fire) {
 function moveFires(dt) {
   let speed = FIRE_SPEED + (level - 1) * FIRE_SPEED_PER_LEVEL;
   speed = Math.min(speed, FIRE_TOP_SPEED);
+  if (boss) speed *= BOSS_HELPER_SPEED;   // the boss is hard enough already!
 
   for (const fire of fires) {
     fire.slow = Math.max(0, fire.slow - dt);
@@ -739,7 +969,7 @@ function freezeSeconds() {
   return Math.max(FREEZE_SHORTEST, FREEZE_TIME - shrink);
 }
 
-function startFreeze() {
+function startFreeze(hero) {
   freezeLeft = freezeSeconds();
   firesCaught = 0;
   flash = CALM ? 0 : 1;
@@ -749,13 +979,14 @@ function startFreeze() {
     if (fire.resting > 0) fire.resting = Math.max(fire.resting, freezeLeft);
     else fire.frozen = true;
   }
+  if (boss) boss.frozen = Math.min(freezeLeft, BOSS_FREEZE_TIME);
 }
 
 // Count down each eaten orb, and put it back in the maze when its wait is over.
 function returnOrbs(dt) {
   for (const orb of eatenOrbs) {
     orb.wait -= dt;
-    const heroIsHere = hero.col === orb.col && hero.row === orb.row;
+    const heroIsHere = heroes.some(hero => hero.col === orb.col && hero.row === orb.row);
     if (orb.wait <= 0 && !heroIsHere) {
       grid[orb.row][orb.col] = "o";
       orb.done = true;
@@ -801,24 +1032,24 @@ function updateCrown(dt) {
   if (crownLeft <= 0 && crownsShown < 2 && coinsEaten >= coinsNeeded) {
     crownsShown += 1;
     crownLeft = CROWN_TIME;
-    burst(CROWN_SPOT.x, CROWN_SPOT.y, "#ffd84a", 20, 4);
+    burst(crownSpot.x, crownSpot.y, "#ffd84a", 20, 4);
   }
 
   if (crownLeft <= 0) return;
   crownLeft = Math.max(0, crownLeft - dt);
-  if (isTouching(position(hero), CROWN_SPOT)) {
+  if (heroes.some(hero => isTouching(position(hero), crownSpot))) {
     const points = CROWN_POINTS + (level - 1) * CROWN_POINTS_PER_LEVEL;
     score += points;
     crownLeft = 0;
-    popups.push({ x: CROWN_SPOT.x, y: CROWN_SPOT.y, text: "+" + points, life: 1.5 });
-    burst(CROWN_SPOT.x, CROWN_SPOT.y, "#ffe98a", 30, 6);
+    popups.push({ x: crownSpot.x, y: crownSpot.y, text: "+" + points, life: 1.5 });
+    burst(crownSpot.x, crownSpot.y, "#ffe98a", 30, 6);
     playCrownSound();
   }
 }
 
 // ---------- SLIME THROW ----------
-function throwSlime() {
-  if (reload > 0) return;
+function throwSlime(hero) {
+  if (hero.reload > 0) return;
   const start = position(hero);
   // One blob for each direction: up, left, down and right.
   for (const dir of ALL_DIRECTIONS) {
@@ -826,13 +1057,13 @@ function throwSlime() {
     // so they fly neatly down the side paths.
     const x = dir.x === 0 ? Math.round(start.x) : start.x;
     const y = dir.y === 0 ? Math.round(start.y) : start.y;
-    slimes.push({ x, y, dir, done: false });
+    slimes.push({ x, y, dir, look: hero.look, done: false });
   }
-  reload = SLIME_RELOAD;
+  hero.reload = slimeReload();
 }
 
 function moveSlime(dt) {
-  reload = Math.max(0, reload - dt);
+  for (const hero of heroes) hero.reload = Math.max(0, hero.reload - dt);
   for (const slime of slimes) {
     slime.x += slime.dir.x * SLIME_SPEED * dt;
     slime.y += slime.dir.y * SLIME_SPEED * dt;
@@ -840,7 +1071,13 @@ function moveSlime(dt) {
     // Slime stops when it hits a wall.
     if (isWall(Math.round(slime.x), Math.round(slime.y))) {
       slime.done = true;
-      burst(slime.x - slime.dir.x * 0.4, slime.y - slime.dir.y * 0.4, "#7be675", 6, 2.5);
+      burst(slime.x - slime.dir.x * 0.4, slime.y - slime.dir.y * 0.4, slime.look.splat, 6, 2.5);
+      continue;
+    }
+    // In a boss fight, slime hurts the boss.
+    if (boss && isTouching(slime, position(boss), 1.1)) {
+      slime.done = true;
+      hurtBoss(slime);
       continue;
     }
     // Slime slows down the first fire it hits.
@@ -848,7 +1085,7 @@ function moveSlime(dt) {
       if (fire.resting <= 0 && isTouching(slime, position(fire))) {
         fire.slow = SLOW_TIME;
         popups.push({ x: slime.x, y: slime.y, text: "SPLAT!", life: 1 });
-        burst(slime.x, slime.y, "#7be675", 16, 4.5);
+        burst(slime.x, slime.y, slime.look.splat, 16, 4.5);
         slime.done = true;
         break;
       }
@@ -857,42 +1094,470 @@ function moveSlime(dt) {
   slimes = slimes.filter(slime => !slime.done);
 }
 
-// ---------- BUMPING INTO THINGS ----------
-function isTouching(a, b) {
-  return Math.hypot(a.x - b.x, a.y - b.y) < 0.65;
+// ---------- THE BOSS ----------
+function slimeReload() {
+  return boss ? BOSS_SLIME_RELOAD : SLIME_RELOAD;
 }
 
-function checkFires() {
-  const heroSpot = position(hero);
-  for (const fire of fires) {
-    if (fire.resting > 0 || !isTouching(heroSpot, position(fire))) continue;
-    if (fire.frozen) {
-      catchFrozenFire(fire);
-    } else {
-      loseLife();
+function makeBoss() {
+  const maze = levelInfo(level).maze;
+  const row = maze.findIndex(line => line.includes("B"));
+  const king = makeMover(maze[row].indexOf("B"), row);
+  king.name = "King";
+  king.home = { col: king.col, row };
+  king.fullHealth = mode.players === 2 ? BOSS_HEALTH_TWO : BOSS_HEALTH;
+  king.health = king.fullHealth;
+  king.hurt = 0;       // counts down after a hit, while he flashes white
+  return king;
+}
+
+function sendBossHome() {
+  boss.col = boss.home.col;
+  boss.row = boss.home.row;
+  boss.dir = null;
+  boss.progress = 0;
+  boss.frozen = 0;     // seconds left in the ice
+  boss.attackIn = BOSS_ATTACK_TIME;
+}
+
+function bossIsAngry() {
+  return boss.health <= boss.fullHealth / 2;
+}
+
+// Most levels end when the coins are gone. A boss level ends when the boss is.
+function levelIsDone() {
+  return boss ? boss.health <= 0 : coinsLeft === 0;
+}
+
+function hurtBoss(slime) {
+  if (boss.hurt > 0 || boss.health <= 0) return;   // one hit at a time
+  boss.health -= 1;
+  boss.hurt = 0.35;
+  score += 100;
+  burst(slime.x, slime.y, slime.look.splat, 18, 5);
+  popups.push({ x: slime.x, y: slime.y, text: "HIT!", life: 1 });
+  note(200, 70, 0, 0.2, "sawtooth", 0.8);
+
+  if (boss.health === 0) {
+    const spot = position(boss);
+    score += BOSS_POINTS;
+    popups.push({ x: spot.x, y: spot.y, text: "+" + BOSS_POINTS, life: 2 });
+    for (const color of ["#ff5a2a", "#ffd84a", "#ffffff"]) burst(spot.x, spot.y, color, 40, 9);
+    shake = CALM ? 0 : 1;
+    fireballs = [];
+    [392, 523, 659, 784, 1047].forEach((pitch, i) => note(pitch, pitch, i * 0.13, 0.3, "square", 0.3));
+  }
+}
+
+function updateBoss(dt) {
+  if (!boss || boss.health <= 0) return;
+  boss.hurt = Math.max(0, boss.hurt - dt);
+
+  if (boss.frozen > 0) {
+    boss.frozen -= dt;
+  } else {
+    // Stand still and glow just before an attack, as a warning.
+    boss.attackIn -= dt;
+    if (boss.attackIn > 0.7) {
+      slide(boss, (bossIsAngry() ? BOSS_ANGRY_SPEED : BOSS_SPEED) * dt, chooseFireDirection);
+    } else if (boss.attackIn <= 0) {
+      throwFireballs();
+      boss.attackIn = bossIsAngry() ? BOSS_ANGRY_ATTACK_TIME : BOSS_ATTACK_TIME;
+    }
+  }
+
+  for (const ball of fireballs) {
+    ball.x += ball.dir.x * FIREBALL_SPEED * dt;
+    ball.y += ball.dir.y * FIREBALL_SPEED * dt;
+    if (sometimes(30, dt)) addParticle(ball.x, ball.y, 0, -0.8, "#ff9420", 3, 0.4);
+    if (isWall(Math.round(ball.x), Math.round(ball.y))) {
+      ball.done = true;
+      burst(ball.x, ball.y, "#ff9420", 6, 2.5);
+    }
+  }
+  fireballs = fireballs.filter(ball => !ball.done);
+}
+
+// Fireballs fly just like slime: one each way, straight down the hallways.
+function throwFireballs() {
+  const start = position(boss);
+  for (const dir of ALL_DIRECTIONS) {
+    const x = dir.x === 0 ? Math.round(start.x) : start.x;
+    const y = dir.y === 0 ? Math.round(start.y) : start.y;
+    fireballs.push({ x, y, dir, done: false });
+  }
+  note(140, 420, 0, 0.25, "sawtooth", 0.5);
+}
+
+// Did the boss or one of his fireballs get this slime?
+function bossHits(heroSpot) {
+  if (!boss || boss.health <= 0) return false;
+  if (fireballs.some(ball => isTouching(heroSpot, ball, 0.6))) return true;
+  return boss.frozen <= 0 && isTouching(heroSpot, position(boss), 1);
+}
+
+function drawBoss(now) {
+  if (!boss || boss.health <= 0) return;
+  for (const ball of fireballs) {
+    const x = (ball.x + 0.5) * TILE;
+    const y = (ball.y + 0.5) * TILE;
+    circle(x, y, 11, "rgba(255, 120, 30, 0.35)");
+    circle(x, y, 7 + Math.sin(now / 40), "#ff7a1f");
+    circle(x, y, 3.5, "#ffe27a");
+  }
+
+  const spot = position(boss);
+  const look = boss.dir || DOWN;
+  const dark = "#2a0c06";
+  const frozen = boss.frozen > 0;
+  const charging = !frozen && boss.attackIn < 0.7 && state === "playing";
+  const flick = frozen ? 0 : Math.sin(now / 70) * 2;
+  ctx.save();
+  ctx.translate((spot.x + 0.5) * TILE, (spot.y + 0.5) * TILE);
+  circle(0, 0, charging ? 44 + Math.sin(now / 30) * 4 : 34 + flick,
+    charging ? "rgba(255, 220, 90, 0.4)" : "rgba(255, 90, 20, 0.2)");
+  ctx.scale(2, 2);
+  if (charging) ctx.translate(Math.sin(now / 15) * 0.8, 0);   // tremble
+
+  const color = boss.hurt > 0 ? "#ffffff" : bossIsAngry() ? "#c4141f" : "#d9431e";
+  sideFlame(-8, 12 + flick, -0.7, color);
+  sideFlame(8, 12 - flick, 0.7, color);
+  sideFlame(-5, 14 - flick, -0.3, color);
+  sideFlame(5, 14 + flick, 0.3, color);
+  flame(12, 13 + flick, color);
+  flame(9, 7 + flick, boss.hurt > 0 ? "#ffffff" : "#ff9a3c");
+
+  // His crown
+  ctx.fillStyle = "#ffcf33";
+  ctx.beginPath();
+  [[-7, -5], [-8, -12], [-3.5, -8.5], [0, -14], [3.5, -8.5], [8, -12], [7, -5]]
+    .forEach(([x, y]) => ctx.lineTo(x, y));
+  ctx.fill();
+  circle(0, -7, 1.3, "#3f7bff");
+
+  // His face looks where he is going
+  ctx.translate(look.x * 1.5, look.y);
+  drawEyes(4, 3, look, dark);
+  line([[-7.5, -4], [-1.5, -1.8]], dark, 1.8);
+  line([[7.5, -4], [1.5, -1.8]], dark, 1.8);
+  oval(0, 6.5, 4, charging ? 3.4 : 2, dark);
+  line([[-2.5, 5.2], [-1.7, 6.6], [-0.9, 5.2]], "#ffffff", 0.8);
+  line([[0.9, 5.2], [1.7, 6.6], [2.5, 5.2]], "#ffffff", 0.8);
+  ctx.translate(-look.x * 1.5, -look.y);
+  if (frozen) {
+    ctx.fillStyle = "rgba(165, 228, 255, 0.55)";
+    ctx.fillRect(-14, -15, 28, 28);
+  }
+  ctx.restore();
+
+  // Health bar, along the top wall
+  const width = 260;
+  const left = (WIDTH - width) / 2;
+  ctx.fillStyle = "#14110f";
+  ctx.fillRect(left - 3, 5, width + 6, 18);
+  ctx.fillStyle = bossIsAngry() ? "#ff3b3b" : "#ff8a1f";
+  ctx.fillRect(left, 8, width * boss.health / boss.fullHealth, 12);
+}
+
+// ---------- THE MAZE EDITOR ----------
+// Your maze is saved in the browser, just like the high scores.
+const MAZE_KEY = "sir-gloop-my-maze";
+const TOOLS = [
+  { square: "#", label: "Wall" },
+  { square: ".", label: "Coin" },
+  { square: " ", label: "Empty" },
+  { square: "o", label: "Frost Orb" },
+  { square: "S", label: "Sir Gloop" },
+  { square: "F", label: "Fire" },
+];
+let editMaze = loadMyMaze();   // a grid of squares, just like the game's grid
+let tool = "#";                // the square being drawn
+let mirror = true;             // draw on both sides at once?
+let undoList = [];             // older copies of the maze
+let lastSquare = null;         // where the pen was, or null when it is lifted
+let nextRoom = 0;              // which castle room "Copy a room" copies next
+let mazeProblem = "";          // what is wrong with the maze, if anything
+let cutOff = [];               // squares nobody can get to
+
+function copyRoom(number) {
+  return LEVELS[number].maze.map(row => row.split(""));
+}
+
+// No inside walls: just coins, with everyone at their usual starting squares.
+function blankMaze() {
+  return copyRoom(0).map((line, row) => line.map((square, col) => {
+    if (isBorder(col, row)) return "#";
+    return square === "S" || square === "F" ? square : ".";
+  }));
+}
+
+function isBorder(col, row) {
+  return col <= 0 || row <= 0 || col >= COLS - 1 || row >= ROWS - 1;
+}
+
+function loadMyMaze() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(MAZE_KEY));
+    // Only use it if it really is a maze of the right size.
+    const good = Array.isArray(saved) && saved.length === ROWS && saved.every((line, row) =>
+      /^[#. oSF]{19}$/.test(line)
+      && [...line].every((square, col) => !isBorder(col, row) || square === "#"));
+    if (good) return saved.map(line => line.split(""));
+  } catch (error) {
+    // Nothing saved yet, so start with a copy of the first room.
+  }
+  return copyRoom(0);
+}
+
+function customRoom() {
+  return { name: "My Maze", bricks: ["#1d3038", "#4a7f8f", "#3d6b79"], maze: editMaze.map(line => line.join("")) };
+}
+
+function openEditor() {
+  stopSounds();
+  mode = { players: 1, kind: "custom" };
+  level = 1;
+  boss = null;
+  slimes = [];
+  fireballs = [];
+  particles = [];
+  popups = [];
+  freezeLeft = 0;
+  crownLeft = 0;
+  lives = START_LIVES;
+  lastSquare = null;
+  document.getElementById("editorBar").hidden = false;
+  fitCanvas(68);
+  setState("editor");
+  mazeChanged();
+  showTools();
+}
+
+function closeEditor() {
+  document.getElementById("editorBar").hidden = true;
+  fitCanvas(86);
+}
+
+// Show the new maze, look for problems, and save it.
+function mazeChanged() {
+  grid = editMaze;
+  makeCharacters(editMaze);
+  for (const fire of fires) fire.resting = 0;   // so they show at full size
+  mazeProblem = findMazeProblem();
+  try {
+    localStorage.setItem(MAZE_KEY, JSON.stringify(editMaze.map(line => line.join(""))));
+  } catch (error) {
+    // Saving is blocked, so the maze only lasts until the page closes.
+  }
+}
+
+function findMazeProblem() {
+  cutOff = [];
+  if (heroes.length === 0) return "Put Sir Gloop somewhere";
+  if (fires.length === 0) return "Add at least one fire";
+  if (!editMaze.flat().includes(".")) return "Add some coins";
+
+  const steps = reachableSquares(editMaze);
+  editMaze.forEach((line, row) => line.forEach((square, col) => {
+    if (".oF".includes(square) && !steps.has(col + "," + row)) cutOff.push({ col, row });
+  }));
+  if (cutOff.length > 0) return "Sir Gloop can't reach the red squares";
+  if (fires.some(fire => steps.get(fire.col + "," + fire.row) < 4)) {
+    return "A fire is too close to Sir Gloop";
+  }
+  return "";
+}
+
+function rememberForUndo() {
+  undoList.push(editMaze.map(line => line.join("")));
+  if (undoList.length > 50) undoList.shift();
+}
+
+function undo() {
+  if (undoList.length === 0) return;
+  editMaze = undoList.pop().map(line => line.split(""));
+  mazeChanged();
+}
+
+function replaceMaze(newMaze) {
+  rememberForUndo();
+  editMaze = newMaze;
+  mazeChanged();
+}
+
+// Turn the first square of this kind into a coin.
+function removeFirst(kind) {
+  for (const line of editMaze) {
+    const col = line.indexOf(kind);
+    if (col >= 0) {
+      line[col] = ".";
       return;
     }
   }
 }
 
-// Sir Gloop melts first. Then finishMelting decides what happens next.
-function loseLife() {
+function paint(col, row) {
+  if (isBorder(col, row)) return;   // the outside walls always stay
+  if (tool === "S" || tool === "F") {
+    if (editMaze[row][col] === tool) return;
+    if (tool === "S") removeFirst("S");                    // only one Sir Gloop
+    else if (editMaze.flat().filter(square => square === "F").length >= 4) removeFirst("F");
+    editMaze[row][col] = tool;
+    return;
+  }
+  editMaze[row][col] = tool;
+  if (mirror) editMaze[row][COLS - 1 - col] = tool;
+}
+
+function squareUnder(event) {
+  const spot = canvasSpot(event);
+  return { col: Math.floor(spot.x / TILE), row: Math.floor((spot.y - TOP_BAR) / TILE) };
+}
+
+canvas.addEventListener("pointerdown", event => {
+  if (state !== "editor" || lastSquare || stateTime < 0.2) return;
+  const square = squareUnder(event);
+  if (square.row < 0) return;
+  rememberForUndo();
+  lastSquare = square;
+  paint(square.col, square.row);
+  mazeChanged();
+});
+
+window.addEventListener("pointermove", event => {
+  if (state !== "editor" || !lastSquare || tool === "F") return;
+  const square = squareUnder(event);
+  if (square.col === lastSquare.col && square.row === lastSquare.row) return;
+  // Fill in the squares between, in case the pen moved fast.
+  const across = square.col - lastSquare.col;
+  const down = square.row - lastSquare.row;
+  const count = Math.max(Math.abs(across), Math.abs(down));
+  for (let i = tool === "S" ? count : 1; i <= count; i++) {
+    paint(Math.round(lastSquare.col + across * i / count), Math.round(lastSquare.row + down * i / count));
+  }
+  lastSquare = square;
+  mazeChanged();
+});
+
+for (const type of ["pointerup", "pointercancel"]) {
+  window.addEventListener(type, () => { lastSquare = null; });
+}
+
+function playMyMaze() {
+  if (mazeProblem) {
+    note(200, 120, 0, 0.2, "square", 0.3);   // a "nope" sound
+    return;
+  }
+  closeEditor();
+  newGame();
+}
+
+// Make the row of buttons under the maze.
+function addEditorButton(rowId, label, onClick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.tabIndex = -1;
+  button.textContent = label;
+  button.addEventListener("click", () => {
+    startAudio();
+    onClick();
+    showTools();
+    button.blur();
+  });
+  document.getElementById(rowId).append(button);
+  return button;
+}
+
+const toolButtons = TOOLS.map(({ square, label }) =>
+  addEditorButton("tools", label, () => { tool = square; }));
+const mirrorButton = addEditorButton("actions", "", () => { mirror = !mirror; });
+addEditorButton("actions", "Undo", undo);
+addEditorButton("actions", "Blank", () => replaceMaze(blankMaze()));
+addEditorButton("actions", "Copy a room", () => {
+  replaceMaze(copyRoom(nextRoom));
+  nextRoom = (nextRoom + 1) % (LEVELS.length - 1);   // every room except the boss's
+});
+addEditorButton("actions", "Play", playMyMaze);
+
+function showTools() {
+  toolButtons.forEach((button, i) => button.classList.toggle("picked", TOOLS[i].square === tool));
+  mirrorButton.textContent = "Mirror: " + (mirror ? "on" : "off");
+  mirrorButton.classList.toggle("picked", mirror);
+}
+
+function drawEditor() {
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let col = 1; col < COLS; col++) {
+    ctx.moveTo(col * TILE, TOP_BAR);
+    ctx.lineTo(col * TILE, HEIGHT);
+  }
+  for (let row = 1; row < ROWS; row++) {
+    ctx.moveTo(0, TOP_BAR + row * TILE);
+    ctx.lineTo(WIDTH, TOP_BAR + row * TILE);
+  }
+  ctx.stroke();
+  ctx.fillStyle = "rgba(255, 50, 50, 0.45)";
+  for (const { col, row } of cutOff) ctx.fillRect(col * TILE, TOP_BAR + row * TILE, TILE, TILE);
+
+  ctx.fillStyle = "#1f1b18";
+  ctx.fillRect(0, 0, WIDTH, TOP_BAR);
+  drawText("MAZE EDITOR", 12, TOP_BAR / 2, "bold 18px Georgia, serif", "#ffd84a", "left");
+  drawText(mazeProblem || "Looks good! Press Play", WIDTH - 12, TOP_BAR / 2,
+    "16px Georgia, serif", mazeProblem ? "#ff8a7a" : "#7be675", "right");
+}
+
+// ---------- BUMPING INTO THINGS ----------
+function isTouching(a, b, reach = 0.65) {
+  return Math.hypot(a.x - b.x, a.y - b.y) < reach;
+}
+
+function checkFires() {
+  for (const hero of heroes) {
+    const heroSpot = position(hero);
+    for (const fire of fires) {
+      if (fire.resting > 0 || !isTouching(heroSpot, position(fire))) continue;
+      if (fire.frozen) {
+        catchFrozenFire(fire);
+      } else {
+        loseLife(hero);
+        return;
+      }
+    }
+    if (bossHits(heroSpot)) {
+      loseLife(hero);
+      return;
+    }
+  }
+}
+
+// The slime melts first. Then finishMelting decides what happens next.
+function loseLife(hero) {
   lives -= 1;
+  melted = hero;
   const spot = position(hero);
-  burst(spot.x, spot.y, "#4fc64a", 24, 5);
+  burst(spot.x, spot.y, hero.look.slime, 24, 5);
   shake = CALM ? 0 : 1;
   setState("melting");
 }
 
 function finishMelting() {
-  if (lives > 0) {
-    placeEveryone();
-  } else {
-    newScoreRow = -1;
-    if (isHighScore(score)) startInitials();
-    else setState("gameover");
-    playGameOverTune();
-  }
+  if (lives > 0) placeEveryone();
+  else finishGame(false);
+}
+
+// Only one player castle games count for the high score table, to keep it fair.
+function countsForHighScores() {
+  return mode.players === 1 && mode.kind === "castle";
+}
+
+function finishGame(didWin) {
+  won = didWin;
+  newScoreRow = -1;
+  if (countsForHighScores() && isHighScore(score)) startInitials();
+  else setState("gameover");
+  if (!won) playGameOverTune();
 }
 
 // ---------- SPARKS AND SPARKLES ----------
@@ -918,10 +1583,11 @@ function sometimes(times, dt) {
 
 function updateEffects(dt) {
   if (state === "playing") {
-    // Sir Gloop leaves a trail of slime drips.
-    if (hero.dir && sometimes(14, dt)) {
+    // The slimes leave a trail of drips.
+    for (const hero of heroes) {
+      if (!hero.dir || !sometimes(14, dt)) continue;
       const spot = position(hero);
-      addParticle(spot.x + Math.random() * 0.3 - 0.15, spot.y + 0.3, 0, 0, "#3a9a36", 4, 0.8);
+      addParticle(spot.x + Math.random() * 0.3 - 0.15, spot.y + 0.3, 0, 0, hero.look.drip, 4, 0.8);
     }
     for (const fire of fires) {
       if (fire.resting > 0) continue;
@@ -942,7 +1608,7 @@ function updateEffects(dt) {
   }
 
   for (const slime of slimes) {
-    if (sometimes(40, dt)) addParticle(slime.x, slime.y, 0, 0.5, "#4fc64a", 3, 0.4);
+    if (sometimes(40, dt)) addParticle(slime.x, slime.y, 0, 0.5, slime.look.slime, 3, 0.4);
   }
   for (const p of particles) {
     p.x += p.speedX * dt;
@@ -964,20 +1630,25 @@ function update(dt) {
   if (state === "ready" && stateTime > 1.5) setState("playing");
 
   if (state === "levelup" && stateTime > 2) {
-    level += 1;
-    loadLevel();
+    if (mode.kind === "castle") {
+      level += 1;
+      loadLevel();
+    } else {
+      finishGame(true);   // a boss fight or your own maze is just one level
+    }
   }
 
   if (state === "playing") {
     playTime += dt;
     updateFreeze(dt);
     returnOrbs(dt);
-    moveHero(dt);
+    for (const hero of heroes) moveHero(hero, dt);
     updateCrown(dt);
     moveFires(dt);
     moveSlime(dt);
+    updateBoss(dt);
     checkFires();
-    if (state === "playing" && coinsLeft === 0) setState("levelup");
+    if (state === "playing" && levelIsDone()) setState("levelup");
   }
 
   for (const popup of popups) popup.life -= dt;
@@ -1051,7 +1722,7 @@ function drawCrown(now) {
   if (crownLeft <= 0) return;
   if (crownLeft < 2.5 && Math.floor(crownLeft * 6) % 2 === 0) return;   // blinks before it goes
   ctx.save();
-  ctx.translate((CROWN_SPOT.x + 0.5) * TILE, (CROWN_SPOT.y + 0.5) * TILE + Math.sin(now / 200) * 2);
+  ctx.translate((crownSpot.x + 0.5) * TILE, (crownSpot.y + 0.5) * TILE + Math.sin(now / 200) * 2);
   circle(0, 0, 17 + Math.sin(now / 150) * 2, "rgba(255, 216, 74, 0.25)");
   ctx.fillStyle = "#ffcf33";
   ctx.strokeStyle = "#8a6200";
@@ -1104,16 +1775,17 @@ function oval(x, y, width, height, color, tilt = 0) {
   ctx.fill();
 }
 
-function drawHero(now) {
+function drawHero(hero, now) {
   if (state === "gameover" || state === "initials") return;   // he has melted!
   const spot = position(hero);
+  const melting = state === "melting" && hero === melted;
   const moving = hero.dir && state === "playing";
   const squish = Math.sin(now / 110) * 1.2;   // makes him wobble
   const look = hero.facing;
   ctx.save();
   ctx.translate((spot.x + 0.5) * TILE, (spot.y + 0.5) * TILE);
 
-  if (state === "melting") {
+  if (melting) {
     // Sink down into a wide puddle
     const melt = Math.min(1, stateTime / 0.8);
     ctx.translate(0, 11);
@@ -1135,15 +1807,15 @@ function drawHero(now) {
   for (const side of [-1, 1]) {
     const step = moving ? Math.sin(walk) * side : 0;
     const lift = Math.max(0, step) * 3;
-    oval(side * 5 + look.x * step * 3, 11.5 - lift, 4, 2.6, "#2c7d2a");
+    oval(side * 5 + look.x * step * 3, 11.5 - lift, 4, 2.6, hero.look.feet);
   }
 
   // Slime body, lighter at the top
   const shade = ctx.createLinearGradient(0, -12, 0, 11);
-  shade.addColorStop(0, "#8cf07f");
-  shade.addColorStop(1, "#3aa838");
+  shade.addColorStop(0, hero.look.light);
+  shade.addColorStop(1, hero.look.dark);
   ctx.fillStyle = shade;
-  ctx.strokeStyle = "#1f6b20";
+  ctx.strokeStyle = hero.look.outline;
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.moveTo(-11 - squish, 10);
@@ -1155,7 +1827,7 @@ function drawHero(now) {
   oval(-7, 3, 1.3, 2.6, "rgba(255, 255, 255, 0.55)", 0.3);   // shine
 
   // The feather, then the knight's helmet on top of it
-  oval(4 - look.x * 3, -14 + squish / 2, 6, 2.4, "#e0364a",
+  oval(4 - look.x * 3, -14 + squish / 2, 6, 2.4, hero.look.feather,
     -0.5 + Math.sin(now / 140) * 0.3);
   ctx.fillStyle = "#cfd6de";
   ctx.strokeStyle = "#5c656e";
@@ -1179,7 +1851,7 @@ function drawHero(now) {
   }
 
   // His mouth chomps open and shut as he moves, and smiles when he stops
-  if (state === "melting") {
+  if (melting) {
     oval(0, 6, 2, 2.5, "#123a12");
   } else if (moving) {
     const open = Math.abs(Math.sin(now / 90));
@@ -1320,29 +1992,65 @@ function drawTopBar() {
     ctx.fillText("Frozen " + Math.ceil(freezeLeft), 283, TOP_BAR / 2);
   }
 
-  // Slime meter: full when he can throw again
-  const full = 1 - reload / SLIME_RELOAD;
-  ctx.fillStyle = "#2b3a29";
-  ctx.fillRect(WIDTH - 190, TOP_BAR / 2 - 6, 80, 12);
-  ctx.fillStyle = full === 1 ? "#4fc64a" : "#3a7a37";
-  ctx.fillRect(WIDTH - 190, TOP_BAR / 2 - 6, 80 * full, 12);
+  // Slime meters: full when that slime can throw again
+  heroes.forEach((hero, i) => {
+    const full = 1 - hero.reload / slimeReload();
+    const height = heroes.length === 2 ? 7 : 12;
+    const y = heroes.length === 2 ? TOP_BAR / 2 - 9 + i * 11 : TOP_BAR / 2 - 6;
+    ctx.fillStyle = "#3b3530";
+    ctx.fillRect(WIDTH - 190, y, 80, height);
+    ctx.globalAlpha = full === 1 ? 1 : 0.6;
+    ctx.fillStyle = hero.look.slime;
+    ctx.fillRect(WIDTH - 190, y, 80 * full, height);
+    ctx.globalAlpha = 1;
+  });
 
-  for (let i = 0; i < lives; i++) {
+  // One little face for each life, or a face and a number if there are lots
+  const faces = lives > 3 ? 1 : lives;
+  for (let i = 0; i < faces; i++) {
     const x = WIDTH - 80 + i * 28;
     circle(x, TOP_BAR / 2 + 2, 9, "#4fc64a");
     circle(x - 3, TOP_BAR / 2 + 1, 2, "#173a15");
     circle(x + 3, TOP_BAR / 2 + 1, 2, "#173a15");
+  }
+  if (lives > 3) drawText("x " + lives, WIDTH - 62, TOP_BAR / 2 + 2, "bold 18px Georgia, serif", "#f1e8da", "left");
+}
+
+function drawBox(boxHeight) {
+  const middle = TOP_BAR + (ROWS * TILE) / 2;
+  ctx.fillStyle = "rgba(20, 17, 15, 0.9)";
+  ctx.fillRect(40, middle - boxHeight / 2, WIDTH - 80, boxHeight);
+  ctx.strokeStyle = "#ffd84a";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(40, middle - boxHeight / 2, WIDTH - 80, boxHeight);
+}
+
+function drawMenu(now) {
+  const items = menuItems();
+  const top = menuTop();
+  drawBox(items.length * MENU_ROW + 190);
+  drawText("SIR GLOOP", WIDTH / 2, top - 72, "bold 38px Georgia, serif", "#ffd84a");
+  drawText("Grab every gold coin in the castle!", WIDTH / 2, top - 32, "17px Georgia, serif", "#f1e8da");
+  items.forEach((item, i) => {
+    const y = top + (i + 0.5) * MENU_ROW;
+    const lit = i === menuChoice;
+    if (lit) {
+      ctx.fillStyle = "rgba(79, 198, 74, 0.25)";
+      ctx.fillRect(110, y - MENU_ROW / 2 + 2, WIDTH - 220, MENU_ROW - 4);
+      circle(132 + Math.sin(now / 150) * 3, y, 5, "#7be675");
+    }
+    drawText(item.label, WIDTH / 2, y, "bold 21px Georgia, serif", lit ? "#7be675" : "#f1e8da");
+  });
+  if (highScores.length > 0) {
+    drawText("High score: " + highScores[0].name + "  " + highScores[0].score,
+      WIDTH / 2, top + items.length * MENU_ROW + 22, "16px Georgia, serif", "#ffd84a");
   }
 }
 
 function drawMessage(title, lines) {
   const middle = TOP_BAR + (ROWS * TILE) / 2;
   const boxHeight = 80 + lines.length * 26;
-  ctx.fillStyle = "rgba(20, 17, 15, 0.9)";
-  ctx.fillRect(40, middle - boxHeight / 2, WIDTH - 80, boxHeight);
-  ctx.strokeStyle = "#ffd84a";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(40, middle - boxHeight / 2, WIDTH - 80, boxHeight);
+  drawBox(boxHeight);
 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -1384,19 +2092,19 @@ function drawInitials(now) {
 }
 
 function drawGameOver() {
+  const table = countsForHighScores() ? highScores : [];
+  const again = usingTouch ? "Tap to play again" : "Press Space to play again";
   // One empty line for each row of the table
-  drawMessage("GAME OVER", [
-    "Level " + level + "     Score: " + score,
-    "",
-    ...highScores.map(() => ""),
-    usingTouch ? "Tap to play again" : "Press Space to play again",
+  drawMessage(won ? "YOU WIN!" : "GAME OVER", [
+    (mode.kind === "castle" ? "Level " + level + "     " : "") + "Score: " + score,
+    ...(table.length > 0 ? ["", ...table.map(() => "")] : []),
+    again,
   ]);
-  const boxHeight = 80 + (highScores.length + 3) * 26;
+  if (table.length === 0) return;
+  const boxHeight = 80 + (table.length + 3) * 26;
   const top = TOP_BAR + (ROWS * TILE) / 2 - boxHeight / 2 + 78;
-  if (highScores.length > 0) {
-    drawText("HIGH SCORES", WIDTH / 2, top + 26, "bold 15px Georgia, serif", "#8fe0ff");
-  }
-  highScores.forEach((row, i) => {
+  drawText("HIGH SCORES", WIDTH / 2, top + 26, "bold 15px Georgia, serif", "#8fe0ff");
+  table.forEach((row, i) => {
     const y = top + (i + 2) * 26;
     const color = i === newScoreRow ? "#7be675" : "#ffd84a";
     const font = "bold 19px Courier New, monospace";
@@ -1422,11 +2130,12 @@ function draw(now) {
   drawParticles();
   for (const slime of slimes) {
     const wobble = Math.sin(now / 40) * 1.5;
-    circle((slime.x + 0.5) * TILE, (slime.y + 0.5) * TILE, 6.5 + wobble, "#4fc64a");
+    circle((slime.x + 0.5) * TILE, (slime.y + 0.5) * TILE, 6.5 + wobble, slime.look.slime);
     circle((slime.x + 0.5) * TILE - 2, (slime.y + 0.5) * TILE - 2, 2.5, "#c9ffc4");
   }
   for (const fire of fires) drawFire(fire, now);
-  drawHero(now);
+  drawBoss(now);
+  for (const hero of heroes) drawHero(hero, now);
   if (flash > 0) {
     ctx.fillStyle = "rgba(150, 225, 255, " + flash * 0.35 + ")";
     ctx.fillRect(0, 0, WIDTH, ROWS * TILE);
@@ -1440,22 +2149,25 @@ function draw(now) {
   ctx.restore();
 
   if (state === "title") {
-    drawMessage("SIR GLOOP", [
-      "Grab every gold coin in the castle!",
-      usingTouch ? "Swipe to move, tap to throw slime"
-            : "Arrow keys or WASD to move, Space to throw slime",
-      "Frost Orbs freeze the fires",
-      ...(highScores.length > 0
-        ? ["High score: " + highScores[0].name + "  " + highScores[0].score] : []),
-      usingTouch ? "Tap to start" : "Press Space to start",
-    ]);
+    drawMenu(now);
+  } else if (state === "editor") {
+    drawEditor();
   } else if (state === "ready") {
-    drawMessage("Level " + level, [levelInfo(level).name, "Get ready!"]);
-  } else if (state === "levelup") {
-    drawMessage("Level clear!", [
-      "Next: " + levelInfo(level + 1).name,
-      "The fires are getting faster...",
+    drawMessage(mode.kind === "castle" ? "Level " + level : levelInfo(level).name, [
+      ...(mode.kind === "castle" ? [levelInfo(level).name] : []),
+      ...(boss ? ["Hit the King with slime to win!"] : []),
+      "Get ready!",
     ]);
+  } else if (state === "levelup") {
+    if (mode.kind !== "castle") {
+      drawMessage(boss ? "Boss defeated!" : "Maze clear!", ["You did it!"]);
+    } else {
+      const next = levelInfo(level + 1);
+      drawMessage(boss ? "Boss defeated!" : "Level clear!", [
+        "Next: " + next.name,
+        next.boss ? "Get ready for a BOSS FIGHT!" : "The fires are getting faster...",
+      ]);
+    }
   } else if (state === "initials") {
     drawInitials(now);
   } else if (state === "gameover") {
@@ -1475,8 +2187,7 @@ function gameLoop(now) {
   requestAnimationFrame(gameLoop);
 }
 
-loadLevel();         // fill the maze so there is something behind the title
-setState("title");
+openMenu();
 requestAnimationFrame(gameLoop);
 </script>
 </body>
