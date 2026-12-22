@@ -191,6 +191,57 @@
           </div>
         </article>
 
+        <!-- Maze game: the Play button opens games/maze.html -->
+        <article class="card">
+          <div class="card-picture picture-maze" aria-hidden="true">
+            <!-- Sir Gloop collecting coins while a fire chases him -->
+            <svg viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <pattern id="bricks" width="28" height="28" patternUnits="userSpaceOnUse">
+                  <rect width="28" height="28" fill="#3a3632"/>
+                  <rect x="1" y="1" width="26" height="12" fill="#6d665e"/>
+                  <rect x="1" y="15" width="12" height="12" fill="#5e5850"/>
+                  <rect x="15" y="15" width="12" height="12" fill="#5e5850"/>
+                </pattern>
+              </defs>
+              <rect width="320" height="170" fill="#1f1b18"/>
+              <rect width="320" height="42" fill="url(#bricks)"/>
+              <rect y="126" width="320" height="44" fill="url(#bricks)"/>
+              <!-- Fire -->
+              <g transform="translate(82 86)">
+                <path d="M0-28C9-10 23-2 21 11C17 29-17 29-21 11C-23-2-9-10 0-28z" fill="#e5392d"/>
+                <path d="M0-12C6-2 15 3 14 12C11 23-11 23-14 12C-15 3-6-2 0-12z" fill="#ff8a5c"/>
+                <circle cx="-5" cy="5" r="5" fill="#fff"/><circle cx="8" cy="5" r="5" fill="#fff"/>
+                <circle cx="-3" cy="5" r="2.5" fill="#2a1208"/><circle cx="10" cy="5" r="2.5" fill="#2a1208"/>
+              </g>
+              <!-- Sir Gloop and his helmet -->
+              <g transform="translate(160 84)">
+                <path d="M-23 23C-27-31 27-31 23 23Q11 28 0 23Q-11 28-23 23z" fill="#5fcb57" stroke="#1f6b20" stroke-width="2"/>
+                <ellipse cx="-6" cy="-29" rx="12" ry="5" fill="#e0364a" transform="rotate(20 -6 -29)"/>
+                <path d="M-17-9a17 17 0 0 1 34 0z" fill="#cfd6de" stroke="#5c656e" stroke-width="2"/>
+                <rect x="-20" y="-12" width="40" height="5" fill="#8b949e"/>
+                <circle cx="-4" cy="2" r="7" fill="#fff"/><circle cx="13" cy="2" r="7" fill="#fff"/>
+                <circle cx="-1" cy="2" r="3.5" fill="#173a15"/><circle cx="16" cy="2" r="3.5" fill="#173a15"/>
+                <path d="M-3 13Q4 19 11 13" fill="none" stroke="#123a12" stroke-width="3" stroke-linecap="round"/>
+              </g>
+              <!-- Coins -->
+              <g fill="#ffd84a" stroke="#b8860b" stroke-width="2">
+                <circle cx="212" cy="86" r="8"/><circle cx="246" cy="86" r="8"/><circle cx="280" cy="86" r="8"/>
+              </g>
+            </svg>
+          </div>
+          <div class="card-body">
+            <h3>Sir Gloop</h3>
+            <p>
+              A maze chase game set in a castle. Help a slime knight grab every
+              gold coin, and throw slime to slow down the fires.
+            </p>
+            <p class="card-note">HTML, CSS, JavaScript</p>
+            <!-- target="_blank" opens the game in a new tab -->
+            <a class="button play-button" href="games/maze.html" target="_blank" aria-label="Play Sir Gloop">Play</a>
+          </div>
+        </article>
+
         <article class="card card-empty">
           <div class="card-body">
             <h3>Coming soon</h3>

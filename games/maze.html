@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sir Gloop</title>
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #14110f;
+    color: #cbbfae;
+    font-family: Georgia, serif;
+  }
+  /* Stop the phone from scrolling, zooming or selecting text during a swipe */
+  html, body { touch-action: none; overscroll-behavior: none; }
+  body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  canvas { display: block; }
+  #soundButton {
+    font: inherit;
+    color: inherit;
+    background: #2b2622;
+    border: 1px solid #6d665e;
+    border-radius: 6px;
+    padding: 6px 12px;
+  }
+  p { margin: 6px; font-size: 14px; text-align: center; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<p><span id="help">Arrow keys or WASD: move &nbsp; | &nbsp; Space: throw slime</span> &nbsp;
+<button id="soundButton" type="button" tabindex="-1">Sound (M): <span id="sound">on</span></button></p>
+
+<script>
+// =============================================
+//   SIR GLOOP - a medieval maze chase game
+// =============================================
+
+// ---------- SETTINGS (safe to change!) ----------
+// Speeds are in squares per second. Times are in seconds.
+const HERO_SPEED = 6;
+const FIRE_SPEED = 4.6;          // how fast the fires are on level 1
+const FIRE_SPEED_PER_LEVEL = 0.3;
+const FIRE_TOP_SPEED = 6.2;
+const START_LIVES = 3;
+
+const FREEZE_TIME = 10;          // how long the first freeze lasts
+const FREEZE_SHRINK_EVERY = 30;  // lose 1 second of freeze each time this passes
+const FREEZE_SHORTEST = 3;       // the freeze never gets shorter than this
+
+const ORB_RETURN_TIME = 25;      // how long until the first eaten Frost Orb comes back
+const ORB_RETURN_EXTRA = 10;     // each orb after that takes this much longer than the last
+
+const SLIME_SPEED = 11;
+const SLIME_RELOAD = 3;          // wait between throws
+const SLOW_TIME = 4;             // how long a slimed fire stays slow
+const SLOW_AMOUNT = 0.5;         // 0.5 means half speed
+
+const CROWN_POINTS = 500;        // crown points on level 1
+const CROWN_POINTS_PER_LEVEL = 250;  // each level after that adds this much
+const CROWN_TIME = 9;            // how long a crown stays before it vanishes
+const CROWN_SPOT = { x: 9, y: 9 };   // the middle of the maze: column 9, row 9
+
+const VOLUME = 0.25;             // 0 is silent, 1 is very loud
+
+const COIN_POINTS = 10;
+const ORB_POINTS = 50;
+const FROZEN_FIRE_POINTS = [200, 400, 800, 1600];
+
+// ---------- THE LEVELS ----------
+// # wall   . coin   o Frost Orb   S Sir Gloop's start   F a fire's start
+// Every maze must be 19 squares wide and 21 squares tall, with one S and four F's.
+// "bricks" is the wall colors: the gaps, the top bricks, then the bottom bricks.
+const LEVELS = [
+  {
+    name: "The Stone Keep",
+    bricks: ["#3a3632", "#6d665e", "#5e5850"],
+    maze: [
+      "###################",
+      "#.................#",
+      "#.###.#.###.#.###.#",
+      "#o..#.#.....#.#..o#",
+      "###.#.###.###.#.###",
+      "#.......#.#.......#",
+      "#.#.###.#.#.###.#.#",
+      "#.#...#..F..#...#.#",
+      "#.###.###.###.###.#",
+      "#...#...#F#...#...#",
+      "###.#.#.#.#.#.#.###",
+      "#.....#F...F#.....#",
+      "#.###.#.###.#.###.#",
+      "#.#.............#.#",
+      "#.#.###.#.#.###.#.#",
+      "#...#...#S#...#...#",
+      "#.#.#.###.###.#.#.#",
+      "#o#...#.....#...#o#",
+      "#.###.#.###.#.###.#",
+      "#.................#",
+      "###################",
+    ],
+  },
+  {
+    name: "The Mossy Halls",
+    bricks: ["#25331f", "#5c7a4c", "#4d6840"],
+    maze: [
+      "###################",
+      "#.................#",
+      "#.#####.###.#####.#",
+      "#.................#",
+      "#####.#.#.#.#.#####",
+      "#o...............o#",
+      "#.###.#######.###.#",
+      "#........F........#",
+      "#######.###.#######",
+      "#........F........#",
+      "#.###############.#",
+      "#......F...F......#",
+      "###.###########.###",
+      "#.................#",
+      "#.###############.#",
+      "#........S........#",
+      "#######.###.#######",
+      "#...#.........#...#",
+      "#.#.#.###.###.#.#.#",
+      "#..o...........o..#",
+      "###################",
+    ],
+  },
+  {
+    name: "The Royal Crypt",
+    bricks: ["#2a2440", "#665a94", "#564b80"],
+    maze: [
+      "###################",
+      "#..o..#.....#..o..#",
+      "#.###.#.#.#.#.###.#",
+      "#...#...#.#...#...#",
+      "#.#.#.#.#.#.#.#.#.#",
+      "#.#.....#.#.....#.#",
+      "#.#.#.#.#.#.#.#.#.#",
+      "#.....#.#F#.#.....#",
+      "#.###.#.#.#.#.###.#",
+      "#.#.....#F#.....#.#",
+      "#.#.#.#.#.#.#.#.#.#",
+      "#...#.#F#.#F#.#...#",
+      "#.#.#.#.#.#.#.#.#.#",
+      "#.#.#.........#.#.#",
+      "#.#.#.#######.#.#.#",
+      "#o#...#..S..#...#o#",
+      "#.###.#.#.#.#.###.#",
+      "#.#.....#.#.....#.#",
+      "#.#.#.#.#.#.#.#.#.#",
+      "#.....#.....#.....#",
+      "###################",
+    ],
+  },
+  {
+    name: "The Ember Cellar",
+    bricks: ["#3d211b", "#8a4f3f", "#743f32"],
+    maze: [
+      "###################",
+      "#.....#.....#.....#",
+      "#.###.#.###.#.###.#",
+      "#.................#",
+      "#.#######.#######.#",
+      "#....o#.....#o....#",
+      "###.#.#.#.#.#.#.###",
+      "#...#....F....#...#",
+      "#.#.#####.#####.#.#",
+      "#.....#..F..#.....#",
+      "#.#.#.#.#.#.#.#.#.#",
+      "#...#..F#.#F..#...#",
+      "###.#.###.###.#.###",
+      "#.................#",
+      "#.#.###.###.###.#.#",
+      "#....o...S...o....#",
+      "#.#.#####.#####.#.#",
+      "#.................#",
+      "#.#.#####.#####.#.#",
+      "#.................#",
+      "###################",
+    ],
+  },
+];
+const ROWS = LEVELS[0].maze.length;
+const COLS = LEVELS[0].maze[0].length;
+
+// ---------- THE CANVAS ----------
+const TILE = 28;       // size of one square, in pixels
+const TOP_BAR = 44;    // space for the score
+const WIDTH = COLS * TILE;
+const HEIGHT = ROWS * TILE + TOP_BAR;
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const sharpness = window.devicePixelRatio || 1;   // keeps it crisp on any screen
+canvas.width = WIDTH * sharpness;
+canvas.height = HEIGHT * sharpness;
+// Fit the screen: never wider than the page, and never too tall for it.
+const TALLEST = (86 * WIDTH) / HEIGHT;
+canvas.style.width = `min(${WIDTH}px, 98vw, ${TALLEST}vh)`;
+canvas.style.width = `min(${WIDTH}px, 98vw, ${TALLEST}dvh)`;   // better on phones
+
+// Is this a touch screen, like a phone? Then the instructions should say so.
+let usingTouch = false;
+function showTouchHelp() {
+  usingTouch = true;
+  document.getElementById("help").textContent = "Swipe: move   |   Tap: throw slime";
+}
+if (window.matchMedia("(pointer: coarse)").matches) showTouchHelp();
+ctx.scale(sharpness, sharpness);
+
+// ---------- DIRECTIONS ----------
+const UP = { x: 0, y: -1 };
+const DOWN = { x: 0, y: 1 };
+const LEFT = { x: -1, y: 0 };
+const RIGHT = { x: 1, y: 0 };
+const ALL_DIRECTIONS = [UP, LEFT, DOWN, RIGHT];
+const KEYS = {
+  ArrowUp: UP, ArrowLeft: LEFT, ArrowDown: DOWN, ArrowRight: RIGHT,
+  KeyW: UP, KeyA: LEFT, KeyS: DOWN, KeyD: RIGHT,
+};
+
+function isOpposite(a, b) {
+  return a && b && a.x === -b.x && a.y === -b.y;
+}
+
+// ---------- THE GAME'S MEMORY ----------
+let state = "title";   // title, ready, playing, melting, levelup, initials or gameover
+let stateTime = 0;     // seconds spent in this state
+let score = 0;
+let lives = START_LIVES;
+let level = 1;
+let playTime = 0;      // total seconds played, used to shorten the freeze
+let grid = [];         // a copy of the maze that changes as coins are eaten
+let coinsLeft = 0;
+let coinsAtStart = 0;  // how many coins this level began with
+let crownsShown = 0;   // how many crowns have appeared this level (2 at most)
+let crownLeft = 0;     // seconds until the crown vanishes, 0 means no crown
+let hero = null;
+let fires = [];
+let slimes = [];       // the blobs of slime in the air
+let reload = 0;
+let freezeLeft = 0;
+let eatenOrbs = [];    // orbs waiting to come back
+let orbsEaten = 0;     // how many orbs have been eaten this level
+let firesCaught = 0;  // how many caught during this freeze
+let popups = [];       // little floating point numbers
+let particles = [];    // sparks, drips and sparkles
+let shake = 0;         // how much the screen is shaking
+let flash = 0;         // how bright the blue freeze flash is
+
+// Some people set their computer to show less motion, so we skip shakes for them.
+const CALM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function setState(newState) {
+  state = newState;
+  stateTime = 0;
+}
+
+function isWall(col, row) {
+  return !grid[row] || grid[row][col] === undefined || grid[row][col] === "#";
+}
+
+// ---------- SETTING UP ----------
+function newGame() {
+  stopSounds();
+  score = 0;
+  lives = START_LIVES;
+  level = 1;
+  playTime = 0;
+  loadLevel();
+}
+
+// Which castle room is this level? After the last one, go back to the first.
+// The fires keep getting faster, so it is still harder the second time around.
+function levelInfo(number) {
+  return LEVELS[(number - 1) % LEVELS.length];
+}
+
+function loadLevel() {
+  grid = levelInfo(level).maze.map(row => row.split(""));
+  coinsLeft = grid.flat().filter(square => square === ".").length;
+  coinsAtStart = coinsLeft;
+  crownsShown = 0;
+  crownLeft = 0;
+  eatenOrbs = [];
+  orbsEaten = 0;
+  placeEveryone();
+}
+
+// Put Sir Gloop and the fires back at their starting squares.
+function placeEveryone() {
+  const fireStarts = [];
+  levelInfo(level).maze.forEach((line, row) => {
+    line.split("").forEach((square, col) => {
+      if (square === "S") hero = makeMover(col, row);
+      if (square === "F") fireStarts.push({ col, row });
+    });
+  });
+  hero.wanted = null;
+  hero.facing = UP;
+
+  const looks = [
+    { name: "Blaze",   color: "#e5392d", glow: "#ff8a5c" },
+    { name: "Flicker", color: "#ff9420", glow: "#ffd257" },
+    { name: "Sparky",  color: "#b05cf0", glow: "#dcaaff" },
+    { name: "Cinder",  color: "#3f7bff", glow: "#a9d4ff" },
+  ];
+  fires = looks.map((look, i) => {
+    const fire = makeMover(fireStarts[i].col, fireStarts[i].row);
+    fire.name = look.name;
+    fire.color = look.color;
+    fire.glow = look.glow;
+    fire.home = fireStarts[i];
+    fire.resting = i * 1.5;   // fires wake up one at a time
+    fire.frozen = false;
+    fire.slow = 0;
+    return fire;
+  });
+
+  slimes = [];
+  reload = 0;
+  freezeLeft = 0;
+  popups = [];
+  particles = [];
+  shake = 0;
+  flash = 0;
+  setState("ready");
+}
+
+// A mover stands on a square and slides toward the next one.
+// "progress" goes from 0 (on this square) to 1 (on the next square).
+function makeMover(col, row) {
+  return { col, row, dir: null, progress: 0 };
+}
+
+function position(mover) {
+  const dir = mover.dir || { x: 0, y: 0 };
+  return {
+    x: mover.col + dir.x * mover.progress,
+    y: mover.row + dir.y * mover.progress,
+  };
+}
+
+// ---------- SOUND ----------
+// Every sound is made from notes. A note has a pitch (in hertz: bigger is higher),
+// a start time, a length, and a wave shape that changes how it sounds.
+let audio = null;      // the browser's sound maker
+let speaker = null;    // every note goes through this volume control
+let muted = false;
+let highBlip = false;
+
+// Browsers only allow sound after a key press, so this runs from the keyboard code.
+function startAudio() {
+  if (!audio) {
+    const AudioMaker = window.AudioContext || window.webkitAudioContext;
+    if (!AudioMaker) return;   // no sound in this browser, but the game still works
+    audio = new AudioMaker();
+    connectSpeaker();
+  }
+  if (audio.state === "suspended") audio.resume();
+}
+
+function connectSpeaker() {
+  speaker = audio.createGain();
+  speaker.gain.value = muted ? 0 : VOLUME;
+  speaker.connect(audio.destination);
+}
+
+// Cut off anything still playing, like the sad tune when a new game starts.
+function stopSounds() {
+  if (!audio) return;
+  speaker.disconnect();
+  connectSpeaker();
+}
+
+// Play one note that slides from startPitch to endPitch and fades out.
+function note(startPitch, endPitch, delay, length, shape, loudness) {
+  if (!audio) return;
+  const start = audio.currentTime + delay;
+  const end = start + length;
+  const wave = audio.createOscillator();
+  const fade = audio.createGain();
+  wave.type = shape;
+  wave.frequency.setValueAtTime(startPitch, start);
+  wave.frequency.exponentialRampToValueAtTime(endPitch, end);
+  fade.gain.setValueAtTime(0.0001, start);
+  fade.gain.exponentialRampToValueAtTime(loudness, start + 0.01);
+  fade.gain.exponentialRampToValueAtTime(0.0001, end);
+  wave.connect(fade);
+  fade.connect(speaker);
+  wave.start(start);
+  wave.stop(end);
+}
+
+// A short blip that switches between two pitches: blip, bloop, blip, bloop
+function playCoinSound() {
+  highBlip = !highBlip;
+  const pitch = highBlip ? 780 : 620;
+  note(pitch, pitch * 1.2, 0, 0.07, "square", 0.25);
+}
+
+// Icy notes climbing up
+function playPowerUpSound() {
+  [523, 659, 784, 1047, 1319].forEach((pitch, i) => {
+    note(pitch, pitch, i * 0.07, 0.25, "triangle", 0.7);
+  });
+}
+
+// Two quick, low crunches, then a happy ping
+function playChompSound() {
+  note(420, 90, 0, 0.09, "sawtooth", 0.7);
+  note(360, 70, 0.1, 0.11, "sawtooth", 0.7);
+  note(880, 1320, 0.22, 0.12, "triangle", 0.5);
+}
+
+// A tiny royal trumpet call
+function playCrownSound() {
+  note(523, 523, 0, 0.1, "square", 0.3);
+  note(523, 523, 0.11, 0.1, "square", 0.3);
+  note(784, 784, 0.22, 0.35, "square", 0.3);
+}
+
+// A slow tune that sinks lower and lower
+function playGameOverTune() {
+  note(392, 392, 0, 0.35, "triangle", 0.8);
+  note(370, 370, 0.35, 0.35, "triangle", 0.8);
+  note(349, 349, 0.7, 0.35, "triangle", 0.8);
+  note(330, 247, 1.05, 1.1, "triangle", 0.8);
+  note(165, 123, 1.05, 1.1, "sine", 0.8);
+}
+
+function toggleMute() {
+  muted = !muted;
+  if (speaker) speaker.gain.value = muted ? 0 : VOLUME;
+  document.getElementById("sound").textContent = muted ? "off" : "on";
+}
+
+// ---------- HIGH SCORES ----------
+// The top 5 are kept in localStorage, a small notebook the browser saves for
+// this page. It is still there after you close the page or turn off the computer.
+const SCORES_KEY = "sir-gloop-high-scores";
+const MAX_SCORES = 5;
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+let highScores = loadHighScores();
+let initials = ["A", "A", "A"];
+let initialSpot = 0;     // which of the 3 letters is being changed
+let newScoreRow = -1;    // which row to light up, or -1 for none
+
+function sortScores(list) {
+  return list.sort((a, b) => b.score - a.score).slice(0, MAX_SCORES);
+}
+
+function loadHighScores() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SCORES_KEY)) || [];
+    // Skip anything that doesn't look like a real score.
+    return sortScores(saved.filter(row =>
+      row && /^[A-Z]{3}$/.test(row.name) && Number.isFinite(row.score)));
+  } catch (error) {
+    return [];   // nothing saved yet, or this browser won't let us save
+  }
+}
+
+function isHighScore(points) {
+  if (points <= 0) return false;
+  return highScores.length < MAX_SCORES || points > highScores[MAX_SCORES - 1].score;
+}
+
+function startInitials() {
+  initials = ["A", "A", "A"];
+  initialSpot = 0;
+  setState("initials");
+}
+
+function saveInitials() {
+  const row = { name: initials.join(""), score };
+  highScores = sortScores([...highScores, row]);
+  newScoreRow = highScores.indexOf(row);
+  try {
+    localStorage.setItem(SCORES_KEY, JSON.stringify(highScores));
+  } catch (error) {
+    // Saving is blocked, so the scores only last until the page closes.
+  }
+  setState("gameover");
+}
+
+// Up and down change the letter. Left and right pick which letter to change.
+function moveInitials(dir) {
+  if (dir === LEFT) initialSpot = Math.max(0, initialSpot - 1);
+  else if (dir === RIGHT) initialSpot = Math.min(2, initialSpot + 1);
+  else {
+    const step = dir === UP ? 1 : -1;
+    const now = ALPHABET.indexOf(initials[initialSpot]);
+    initials[initialSpot] = ALPHABET[(now + step + 26) % 26];
+  }
+}
+
+// Go to the next letter, or save if this is the last one.
+function nextInitial() {
+  if (initialSpot < 2) initialSpot += 1;
+  else saveInitials();
+}
+
+function initialsKey(event) {
+  const arrow = event.code.startsWith("Arrow") && KEYS[event.code];
+  const isLetter = /^[a-z]$/i.test(event.key);
+  if (!arrow && !isLetter && !["Space", "Enter", "Backspace"].includes(event.code)) return;
+  event.preventDefault();
+  // Wait a moment, so keys still held down from playing don't count.
+  if (stateTime < 0.7 || (event.repeat && !arrow)) return;
+
+  if (arrow) moveInitials(arrow);
+  else if (event.code === "Space") nextInitial();
+  else if (event.code === "Enter") saveInitials();
+  else if (event.code === "Backspace") moveInitials(LEFT);
+  else {
+    initials[initialSpot] = event.key.toUpperCase();
+    moveInitials(RIGHT);
+  }
+}
+
+// ---------- KEYBOARD ----------
+document.addEventListener("keydown", event => {
+  // Leave browser shortcuts like Ctrl+S and Ctrl+D alone.
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  startAudio();
+  if (state === "initials") {   // letters are for typing now, not for moving
+    initialsKey(event);
+    return;
+  }
+  if (event.code === "KeyM" && !event.repeat) toggleMute();
+  if (KEYS[event.code]) {
+    event.preventDefault();   // stops the page from scrolling
+    if (hero) hero.wanted = KEYS[event.code];
+  }
+  if (event.code === "Space") {
+    event.preventDefault();
+    if (!event.repeat) mainAction();
+  }
+});
+
+// What Space does on a keyboard, and what a tap does on a phone
+function mainAction() {
+  if (state === "title") newGame();
+  else if (state === "gameover" && stateTime > 0.7) newGame();
+  else if (state === "initials" && stateTime > 0.7) nextInitial();
+  else if (state === "playing") throwSlime();
+}
+
+// ---------- TOUCH ----------
+// Swipe to steer, tap to throw slime. You can keep your finger down and
+// swipe again and again without lifting it.
+const SWIPE_DISTANCE = 22;   // how far a finger must slide to count, in pixels
+let finger = null;           // where the finger started, or null if not touching
+const soundButton = document.getElementById("soundButton");
+
+document.addEventListener("touchstart", event => {
+  if (event.target.closest("#soundButton")) return;   // let the button work
+  event.preventDefault();
+  if (!usingTouch) showTouchHelp();
+  if (finger) return;                                 // ignore extra fingers
+  const touch = event.changedTouches[0];
+  finger = { id: touch.identifier, x: touch.clientX, y: touch.clientY, swiped: false };
+}, { passive: false });
+
+document.addEventListener("touchmove", event => {
+  if (!finger) return;
+  event.preventDefault();
+  for (const touch of event.changedTouches) {
+    if (touch.identifier !== finger.id) continue;
+    const moveX = touch.clientX - finger.x;
+    const moveY = touch.clientY - finger.y;
+    if (Math.max(Math.abs(moveX), Math.abs(moveY)) < SWIPE_DISTANCE) continue;
+
+    // Whichever way the finger moved the most is the way to go.
+    let dir;
+    if (Math.abs(moveX) > Math.abs(moveY)) dir = moveX > 0 ? RIGHT : LEFT;
+    else dir = moveY > 0 ? DOWN : UP;
+    if (state === "initials") {
+      if (stateTime > 0.7) moveInitials(dir);
+    } else if (hero) {
+      hero.wanted = dir;
+    }
+    finger.x = touch.clientX;
+    finger.y = touch.clientY;
+    finger.swiped = true;
+  }
+}, { passive: false });
+
+document.addEventListener("touchend", event => {
+  if (!finger) return;
+  for (const touch of event.changedTouches) {
+    if (touch.identifier !== finger.id) continue;
+    startAudio();
+    if (!finger.swiped) mainAction();
+    finger = null;
+  }
+});
+
+document.addEventListener("touchcancel", () => { finger = null; });
+
+soundButton.addEventListener("click", () => {
+  startAudio();
+  toggleMute();
+  soundButton.blur();   // so Space still throws slime instead of pressing the button
+});
+
+// ---------- MOVING ----------
+// Slide a mover along. Each time it lands on a square, "choose" picks what's next.
+function slide(mover, distance, choose, onArrive) {
+  if (!mover.dir) mover.dir = choose(mover);
+  while (mover.dir && distance > 0) {
+    const toNext = 1 - mover.progress;
+    if (distance < toNext) {
+      mover.progress += distance;
+      return;
+    }
+    distance -= toNext;
+    mover.col += mover.dir.x;
+    mover.row += mover.dir.y;
+    mover.progress = 0;
+    if (onArrive) onArrive(mover);
+    mover.dir = choose(mover);
+  }
+}
+
+function canGo(mover, dir) {
+  return dir && !isWall(mover.col + dir.x, mover.row + dir.y);
+}
+
+function chooseHeroDirection(h) {
+  if (canGo(h, h.wanted)) h.facing = h.wanted;
+  else if (!canGo(h, h.dir)) return null;
+  return canGo(h, h.wanted) ? h.wanted : h.dir;
+}
+
+function moveHero(dt) {
+  // Turning around is allowed at any time, even between squares.
+  if (hero.dir && isOpposite(hero.wanted, hero.dir)) {
+    hero.col += hero.dir.x;
+    hero.row += hero.dir.y;
+    hero.progress = 1 - hero.progress;
+    hero.dir = hero.wanted;
+    hero.facing = hero.wanted;
+  }
+  slide(hero, HERO_SPEED * dt, chooseHeroDirection, eatSquare);
+}
+
+function eatSquare(h) {
+  const square = grid[h.row][h.col];
+  if (square === ".") {
+    score += COIN_POINTS;
+    coinsLeft -= 1;
+    grid[h.row][h.col] = " ";
+    burst(h.col, h.row, "#ffe98a", 5, 2.5);
+    playCoinSound();
+  } else if (square === "o") {
+    score += ORB_POINTS;
+    grid[h.row][h.col] = " ";
+    // Every orb takes longer to return, so the fires cannot stay frozen forever.
+    const wait = ORB_RETURN_TIME + orbsEaten * ORB_RETURN_EXTRA;
+    eatenOrbs.push({ col: h.col, row: h.row, wait });
+    orbsEaten += 1;
+    startFreeze();
+  }
+}
+
+// ---------- THE FIRES ----------
+// Each fire picks a square to aim for. That is its personality!
+function fireTarget(fire) {
+  const heroSquare = { col: hero.col, row: hero.row };
+
+  if (fire.name === "Flicker") {
+    // Aim 4 squares ahead of Sir Gloop.
+    return {
+      col: hero.col + hero.facing.x * 4,
+      row: hero.row + hero.facing.y * 4,
+    };
+  }
+  if (fire.name === "Cinder") {
+    // Guard the top-right corner, unless Sir Gloop is close.
+    const distance = Math.hypot(fire.col - hero.col, fire.row - hero.row);
+    return distance < 6 ? heroSquare : { col: COLS - 2, row: 1 };
+  }
+  return heroSquare;   // Blaze goes straight for him
+}
+
+function chooseFireDirection(fire) {
+  let choices = ALL_DIRECTIONS.filter(dir => canGo(fire, dir));
+  // Fires don't turn around unless they have no other way to go.
+  const forward = choices.filter(dir => !isOpposite(dir, fire.dir));
+  if (forward.length > 0) choices = forward;
+
+  if (fire.name === "Sparky") {
+    return choices[Math.floor(Math.random() * choices.length)];
+  }
+
+  const target = fireTarget(fire);
+  let bestDir = choices[0];
+  let bestDistance = Infinity;
+  for (const dir of choices) {
+    const distance = Math.hypot(
+      fire.col + dir.x - target.col,
+      fire.row + dir.y - target.row
+    );
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestDir = dir;
+    }
+  }
+  return bestDir;
+}
+
+function moveFires(dt) {
+  let speed = FIRE_SPEED + (level - 1) * FIRE_SPEED_PER_LEVEL;
+  speed = Math.min(speed, FIRE_TOP_SPEED);
+
+  for (const fire of fires) {
+    fire.slow = Math.max(0, fire.slow - dt);
+    if (fire.resting > 0) {
+      fire.resting -= dt;
+      continue;
+    }
+    if (fire.frozen) continue;
+    const mySpeed = fire.slow > 0 ? speed * SLOW_AMOUNT : speed;
+    slide(fire, mySpeed * dt, chooseFireDirection);
+  }
+}
+
+// ---------- FROST ORB ----------
+function freezeSeconds() {
+  const shrink = Math.floor(playTime / FREEZE_SHRINK_EVERY);
+  return Math.max(FREEZE_SHORTEST, FREEZE_TIME - shrink);
+}
+
+function startFreeze() {
+  freezeLeft = freezeSeconds();
+  firesCaught = 0;
+  flash = CALM ? 0 : 1;
+  playPowerUpSound();
+  burst(hero.col, hero.row, "#bdeeff", 30, 7);
+  for (const fire of fires) {
+    if (fire.resting > 0) fire.resting = Math.max(fire.resting, freezeLeft);
+    else fire.frozen = true;
+  }
+}
+
+// Count down each eaten orb, and put it back in the maze when its wait is over.
+function returnOrbs(dt) {
+  for (const orb of eatenOrbs) {
+    orb.wait -= dt;
+    const heroIsHere = hero.col === orb.col && hero.row === orb.row;
+    if (orb.wait <= 0 && !heroIsHere) {
+      grid[orb.row][orb.col] = "o";
+      orb.done = true;
+    }
+  }
+  eatenOrbs = eatenOrbs.filter(orb => !orb.done);
+}
+
+function updateFreeze(dt) {
+  if (freezeLeft <= 0) return;
+  freezeLeft -= dt;
+  if (freezeLeft <= 0) {
+    freezeLeft = 0;
+    for (const fire of fires) fire.frozen = false;
+  }
+}
+
+function catchFrozenFire(fire) {
+  const points = FROZEN_FIRE_POINTS[Math.min(firesCaught, FROZEN_FIRE_POINTS.length - 1)];
+  firesCaught += 1;
+  playChompSound();
+  score += points;
+  const spot = position(fire);
+  popups.push({ x: spot.x, y: spot.y, text: "+" + points, life: 1 });
+  burst(spot.x, spot.y, "#d8f6ff", 18, 5);   // the ice shatters
+  burst(spot.x, spot.y, fire.color, 8, 3);
+
+  // Send it home, where it rests until the freeze ends.
+  fire.col = fire.home.col;
+  fire.row = fire.home.row;
+  fire.dir = null;
+  fire.progress = 0;
+  fire.frozen = false;
+  fire.slow = 0;
+  fire.resting = freezeLeft + 1;
+}
+
+// ---------- GOLDEN CROWN ----------
+// A crown appears after 1/3 of the coins are eaten, and again after 2/3.
+function updateCrown(dt) {
+  const coinsEaten = coinsAtStart - coinsLeft;
+  const coinsNeeded = coinsAtStart * (crownsShown + 1) / 3;
+  if (crownLeft <= 0 && crownsShown < 2 && coinsEaten >= coinsNeeded) {
+    crownsShown += 1;
+    crownLeft = CROWN_TIME;
+    burst(CROWN_SPOT.x, CROWN_SPOT.y, "#ffd84a", 20, 4);
+  }
+
+  if (crownLeft <= 0) return;
+  crownLeft = Math.max(0, crownLeft - dt);
+  if (isTouching(position(hero), CROWN_SPOT)) {
+    const points = CROWN_POINTS + (level - 1) * CROWN_POINTS_PER_LEVEL;
+    score += points;
+    crownLeft = 0;
+    popups.push({ x: CROWN_SPOT.x, y: CROWN_SPOT.y, text: "+" + points, life: 1.5 });
+    burst(CROWN_SPOT.x, CROWN_SPOT.y, "#ffe98a", 30, 6);
+    playCrownSound();
+  }
+}
+
+// ---------- SLIME THROW ----------
+function throwSlime() {
+  if (reload > 0) return;
+  const start = position(hero);
+  // One blob for each direction: up, left, down and right.
+  for (const dir of ALL_DIRECTIONS) {
+    // Blobs going across a hallway start from the middle of the nearest square,
+    // so they fly neatly down the side paths.
+    const x = dir.x === 0 ? Math.round(start.x) : start.x;
+    const y = dir.y === 0 ? Math.round(start.y) : start.y;
+    slimes.push({ x, y, dir, done: false });
+  }
+  reload = SLIME_RELOAD;
+}
+
+function moveSlime(dt) {
+  reload = Math.max(0, reload - dt);
+  for (const slime of slimes) {
+    slime.x += slime.dir.x * SLIME_SPEED * dt;
+    slime.y += slime.dir.y * SLIME_SPEED * dt;
+
+    // Slime stops when it hits a wall.
+    if (isWall(Math.round(slime.x), Math.round(slime.y))) {
+      slime.done = true;
+      burst(slime.x - slime.dir.x * 0.4, slime.y - slime.dir.y * 0.4, "#7be675", 6, 2.5);
+      continue;
+    }
+    // Slime slows down the first fire it hits.
+    for (const fire of fires) {
+      if (fire.resting <= 0 && isTouching(slime, position(fire))) {
+        fire.slow = SLOW_TIME;
+        popups.push({ x: slime.x, y: slime.y, text: "SPLAT!", life: 1 });
+        burst(slime.x, slime.y, "#7be675", 16, 4.5);
+        slime.done = true;
+        break;
+      }
+    }
+  }
+  slimes = slimes.filter(slime => !slime.done);
+}
+
+// ---------- BUMPING INTO THINGS ----------
+function isTouching(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y) < 0.65;
+}
+
+function checkFires() {
+  const heroSpot = position(hero);
+  for (const fire of fires) {
+    if (fire.resting > 0 || !isTouching(heroSpot, position(fire))) continue;
+    if (fire.frozen) {
+      catchFrozenFire(fire);
+    } else {
+      loseLife();
+      return;
+    }
+  }
+}
+
+// Sir Gloop melts first. Then finishMelting decides what happens next.
+function loseLife() {
+  lives -= 1;
+  const spot = position(hero);
+  burst(spot.x, spot.y, "#4fc64a", 24, 5);
+  shake = CALM ? 0 : 1;
+  setState("melting");
+}
+
+function finishMelting() {
+  if (lives > 0) {
+    placeEveryone();
+  } else {
+    newScoreRow = -1;
+    if (isHighScore(score)) startInitials();
+    else setState("gameover");
+    playGameOverTune();
+  }
+}
+
+// ---------- SPARKS AND SPARKLES ----------
+// Each particle is a tiny dot that flies, shrinks and disappears.
+function addParticle(x, y, speedX, speedY, color, size, life) {
+  particles.push({ x, y, speedX, speedY, color, size, life, fullLife: life });
+}
+
+// Throw a bunch of particles out in every direction.
+function burst(x, y, color, count, speed) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const push = speed * (0.4 + Math.random() * 0.6);
+    addParticle(x, y, Math.cos(angle) * push, Math.sin(angle) * push,
+      color, 2 + Math.random() * 2, 0.3 + Math.random() * 0.4);
+  }
+}
+
+// True about "times" times each second, on any computer.
+function sometimes(times, dt) {
+  return Math.random() < times * dt;
+}
+
+function updateEffects(dt) {
+  if (state === "playing") {
+    // Sir Gloop leaves a trail of slime drips.
+    if (hero.dir && sometimes(14, dt)) {
+      const spot = position(hero);
+      addParticle(spot.x + Math.random() * 0.3 - 0.15, spot.y + 0.3, 0, 0, "#3a9a36", 4, 0.8);
+    }
+    for (const fire of fires) {
+      if (fire.resting > 0) continue;
+      const spot = position(fire);
+      const x = spot.x + Math.random() * 0.6 - 0.3;
+      if (fire.frozen) {
+        if (sometimes(3, dt)) addParticle(x, spot.y - 0.3, 0, 0.8, "#ffffff", 2, 0.7);
+      } else if (sometimes(12, dt)) {
+        addParticle(x, spot.y - 0.2, 0, -1.8, fire.color, 3, 0.6);
+      }
+    }
+  }
+  // Little fireworks when a level is finished
+  if (state === "levelup" && sometimes(8, dt)) {
+    const colors = ["#ffd84a", "#7be675", "#8fe0ff", "#ff9420", "#b05cf0"];
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    burst(1 + Math.random() * (COLS - 2), 1 + Math.random() * (ROWS - 2), color, 22, 6);
+  }
+
+  for (const slime of slimes) {
+    if (sometimes(40, dt)) addParticle(slime.x, slime.y, 0, 0.5, "#4fc64a", 3, 0.4);
+  }
+  for (const p of particles) {
+    p.x += p.speedX * dt;
+    p.y += p.speedY * dt;
+    p.life -= dt;
+  }
+  particles = particles.filter(p => p.life > 0);
+  shake = Math.max(0, shake - dt * 2.5);
+  flash = Math.max(0, flash - dt * 2.5);
+}
+
+// ---------- UPDATE: move everything a tiny bit ----------
+function update(dt) {
+  stateTime += dt;
+  updateEffects(dt);
+
+  if (state === "melting" && stateTime > 1.1) finishMelting();
+
+  if (state === "ready" && stateTime > 1.5) setState("playing");
+
+  if (state === "levelup" && stateTime > 2) {
+    level += 1;
+    loadLevel();
+  }
+
+  if (state === "playing") {
+    playTime += dt;
+    updateFreeze(dt);
+    returnOrbs(dt);
+    moveHero(dt);
+    updateCrown(dt);
+    moveFires(dt);
+    moveSlime(dt);
+    checkFires();
+    if (state === "playing" && coinsLeft === 0) setState("levelup");
+  }
+
+  for (const popup of popups) popup.life -= dt;
+  popups = popups.filter(popup => popup.life > 0);
+}
+
+// ---------- DRAWING ----------
+function circle(x, y, radius, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawMaze(now) {
+  const [gaps, topBricks, bottomBricks] = levelInfo(level).bricks;
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = 0; col < COLS; col++) {
+      const x = col * TILE;
+      const y = row * TILE;
+      const square = grid[row][col];
+      if (square === "#") {
+        // Two rows of castle bricks
+        ctx.fillStyle = gaps;
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.fillStyle = topBricks;
+        ctx.fillRect(x + 1, y + 1, TILE - 2, TILE / 2 - 2);
+        ctx.fillStyle = bottomBricks;
+        ctx.fillRect(x + 1, y + TILE / 2 + 1, TILE / 2 - 2, TILE / 2 - 2);
+        ctx.fillRect(x + TILE / 2 + 1, y + TILE / 2 + 1, TILE / 2 - 2, TILE / 2 - 2);
+      } else if (square === ".") {
+        // Coins spin: they get thin, then wide again, in a wave across the maze.
+        const spin = Math.abs(Math.cos(now / 350 + (col + row) * 0.35));
+        ctx.save();
+        ctx.translate(x + TILE / 2, y + TILE / 2);
+        ctx.scale(0.25 + spin * 0.75, 1);
+        circle(0, 0, 5, "#b8860b");
+        circle(-0.5, -0.5, 3.8, spin > 0.95 ? "#fff3b8" : "#ffd84a");
+        ctx.restore();
+      } else if (square === "o") {
+        const glow = 8 + Math.sin(now / 200) * 1.5;
+        circle(x + TILE / 2, y + TILE / 2, glow + 3, "rgba(120, 210, 255, 0.3)");
+        circle(x + TILE / 2, y + TILE / 2, glow, "#8fe0ff");
+        circle(x + TILE / 2 - 2, y + TILE / 2 - 3, 2.5, "#ffffff");
+      }
+    }
+  }
+}
+
+// Torches as [column, row]. One is only drawn if that square is a wall in this maze.
+const TORCHES = [[4, 0], [14, 0], [9, 2], [1, 10], [17, 10], [9, 12], [4, 20], [14, 20]];
+
+function drawTorches(now) {
+  TORCHES.forEach(([col, row], i) => {
+    if (!isWall(col, row)) return;
+    const flicker = Math.sin(now / 90 + i * 2) + Math.sin(now / 47 + i * 5) * 0.5;
+    ctx.save();
+    ctx.translate((col + 0.5) * TILE, (row + 0.5) * TILE);
+    circle(0, -2, 26 + flicker * 2, "rgba(255, 150, 40, 0.08)");
+    circle(0, -2, 16 + flicker * 2, "rgba(255, 170, 60, 0.14)");
+    ctx.fillStyle = "#4a2f1a";
+    ctx.fillRect(-2, 3, 4, 9);
+    ctx.scale(0.45, 0.45);
+    flame(12, 18 + flicker * 4, "#ff8a1f");
+    flame(6, 8 + flicker * 3, "#ffe27a");
+    ctx.restore();
+  });
+}
+
+function drawCrown(now) {
+  if (crownLeft <= 0) return;
+  if (crownLeft < 2.5 && Math.floor(crownLeft * 6) % 2 === 0) return;   // blinks before it goes
+  ctx.save();
+  ctx.translate((CROWN_SPOT.x + 0.5) * TILE, (CROWN_SPOT.y + 0.5) * TILE + Math.sin(now / 200) * 2);
+  circle(0, 0, 17 + Math.sin(now / 150) * 2, "rgba(255, 216, 74, 0.25)");
+  ctx.fillStyle = "#ffcf33";
+  ctx.strokeStyle = "#8a6200";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  [[-10, 8], [-11, -5], [-5, 1], [0, -9], [5, 1], [11, -5], [10, 8]].forEach(([x, y]) => ctx.lineTo(x, y));
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  circle(-11, -6, 2, "#fff0a8");
+  circle(0, -10, 2, "#fff0a8");
+  circle(11, -6, 2, "#fff0a8");
+  circle(-5, 5, 1.8, "#3f7bff");
+  circle(0, 4.5, 2.2, "#e0364a");
+  circle(5, 5, 1.8, "#3f7bff");
+  ctx.restore();
+}
+
+function drawParticles() {
+  for (const p of particles) {
+    ctx.globalAlpha = p.life / p.fullLife;
+    circle((p.x + 0.5) * TILE, (p.y + 0.5) * TILE, p.size * (0.4 + 0.6 * p.life / p.fullLife), p.color);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// A pair of eyes. "look" is a direction, and the pupils slide that way.
+function drawEyes(gap, size, look, pupilColor) {
+  for (const side of [-1, 1]) {
+    circle(side * gap, 0, size, "#ffffff");
+    circle(side * gap + look.x * size * 0.45, look.y * size * 0.45, size * 0.55, pupilColor);
+  }
+}
+
+// Handy for mouths and eyebrows: joins up a list of [x, y] points.
+function line(points, color, width) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  points.forEach(([x, y]) => ctx.lineTo(x, y));
+  ctx.stroke();
+}
+
+function oval(x, y, width, height, color, tilt = 0) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(x, y, width, height, tilt, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawHero(now) {
+  if (state === "gameover" || state === "initials") return;   // he has melted!
+  const spot = position(hero);
+  const moving = hero.dir && state === "playing";
+  const squish = Math.sin(now / 110) * 1.2;   // makes him wobble
+  const look = hero.facing;
+  ctx.save();
+  ctx.translate((spot.x + 0.5) * TILE, (spot.y + 0.5) * TILE);
+
+  if (state === "melting") {
+    // Sink down into a wide puddle
+    const melt = Math.min(1, stateTime / 0.8);
+    ctx.translate(0, 11);
+    ctx.scale(1 + melt * 0.7, 1 - melt * 0.9);
+    ctx.translate(0, -11);
+  } else if (state === "levelup") {
+    // Jump for joy
+    ctx.translate(0, -Math.abs(Math.sin(now / 130)) * 12);
+  } else if (moving) {
+    // Bounce along: stretched in the middle of a square, squashed when he lands
+    const hop = Math.sin(hero.progress * Math.PI);
+    ctx.translate(0, 11 - hop * 2);
+    ctx.scale(1.06 - hop * 0.1, 0.94 + hop * 0.12);
+    ctx.translate(0, -11);
+  }
+
+  // Two little feet that take turns stepping
+  const walk = now / 65;
+  for (const side of [-1, 1]) {
+    const step = moving ? Math.sin(walk) * side : 0;
+    const lift = Math.max(0, step) * 3;
+    oval(side * 5 + look.x * step * 3, 11.5 - lift, 4, 2.6, "#2c7d2a");
+  }
+
+  // Slime body, lighter at the top
+  const shade = ctx.createLinearGradient(0, -12, 0, 11);
+  shade.addColorStop(0, "#8cf07f");
+  shade.addColorStop(1, "#3aa838");
+  ctx.fillStyle = shade;
+  ctx.strokeStyle = "#1f6b20";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-11 - squish, 10);
+  ctx.bezierCurveTo(-13, -14 + squish, 13, -14 + squish, 11 + squish, 10);
+  ctx.quadraticCurveTo(5.5, 12, 0, 10);       // a wavy, gloopy bottom edge
+  ctx.quadraticCurveTo(-5.5, 12, -11 - squish, 10);
+  ctx.fill();
+  ctx.stroke();
+  oval(-7, 3, 1.3, 2.6, "rgba(255, 255, 255, 0.55)", 0.3);   // shine
+
+  // The feather, then the knight's helmet on top of it
+  oval(4 - look.x * 3, -14 + squish / 2, 6, 2.4, "#e0364a",
+    -0.5 + Math.sin(now / 140) * 0.3);
+  ctx.fillStyle = "#cfd6de";
+  ctx.strokeStyle = "#5c656e";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(0, -5 + squish / 2, 8, Math.PI, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#8b949e";
+  ctx.fillRect(-9.5, -6 + squish / 2, 19, 2.6);
+  oval(-3, -9.5 + squish / 2, 1.5, 1, "#ffffff", -0.5);
+
+  // His face slides toward the way he is going
+  ctx.translate(look.x * 2.5, look.y);
+  if (now % 2800 < 140) {   // blink every few seconds
+    line([[-6, 0], [-2, 0]], "#173a15", 1.6);
+    line([[2, 0], [6, 0]], "#173a15", 1.6);
+  } else {
+    drawEyes(4, 3.4, look, "#173a15");
+  }
+
+  // His mouth chomps open and shut as he moves, and smiles when he stops
+  if (state === "melting") {
+    oval(0, 6, 2, 2.5, "#123a12");
+  } else if (moving) {
+    const open = Math.abs(Math.sin(now / 90));
+    oval(0, 6, 4, 0.7 + open * 2.6, "#123a12");
+    if (open > 0.5) oval(0, 6.5 + open, 2.2, 1, "#ff7f8e");   // tongue
+  } else {
+    line([[-3.5, 5], [-1.5, 6.6], [1.5, 6.6], [3.5, 5]], "#123a12", 1.5);
+  }
+  ctx.restore();
+}
+
+function drawFire(fire, now) {
+  const spot = position(fire);
+  const look = fire.dir || DOWN;
+  ctx.save();
+  ctx.translate((spot.x + 0.5) * TILE, (spot.y + 0.5) * TILE);
+  if (fire.resting > 0) {   // a small, sleepy, harmless ember
+    ctx.globalAlpha = 0.5;
+    ctx.scale(0.6, 0.6);
+  }
+
+  const wave = now / 80 + fire.home.col * 2 + fire.home.row;
+  const flick = fire.frozen ? 0 : Math.sin(wave) * 2;
+  if (fire.frozen) {
+    // Shiver when the ice is about to melt
+    if (freezeLeft < 2) ctx.translate(Math.sin(now / 20) * 1.5, 0);
+  } else {
+    circle(0, 0, 18 + flick, fire.color + "22");            // glows in its own color
+    ctx.translate(0, Math.sin(wave / 2) * 1.5);             // float up and down
+    ctx.transform(1, 0, Math.sin(wave / 1.7) * 0.12 - look.x * 0.12, 1, 0, 0);   // lean and sway
+  }
+
+  // Extra points of flame give each fire its own outline
+  if (fire.name === "Blaze") {
+    sideFlame(-7, 10 + flick, -0.45, fire.color);
+    sideFlame(7, 10 - flick, 0.45, fire.color);
+  } else if (fire.name === "Flicker") {
+    sideFlame(5, 14 - flick, 0.35, fire.color);
+  } else if (fire.name === "Sparky") {
+    sideFlame(-8, 9 - flick, -0.9, fire.color);
+    sideFlame(8, 9 + flick, 0.9, fire.color);
+    sideFlame(-4, 14 + flick, -0.3, fire.color);
+    sideFlame(4, 14 - flick, 0.3, fire.color);
+  }
+  flame(12, 14 + flick, fire.color);
+  flame(8.5, 7 + flick, fire.glow);
+
+  drawFireFace(fire, look);
+
+  if (fire.slow > 0) {      // green slime dripping on it
+    circle(-6, 10, 4, "#4fc64a");
+    circle(1, 11, 4.5, "#4fc64a");
+    circle(8, 10, 3.5, "#4fc64a");
+  }
+  if (fire.frozen) {        // a block of ice that blinks just before it melts
+    const blink = freezeLeft < 2 && Math.floor(freezeLeft * 6) % 2 === 0;
+    ctx.fillStyle = blink ? "rgba(255, 255, 255, 0.2)" : "rgba(165, 228, 255, 0.55)";
+    ctx.fillRect(-13, -13, 26, 26);
+    ctx.strokeStyle = "#e8faff";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-13, -13, 26, 26);
+    line([[-9, -3], [-3, -9]], "#ffffff", 2);
+  }
+  ctx.restore();
+}
+
+// Every fire's eyes look where it is going. The rest of the face is its own.
+function drawFireFace(fire, look) {
+  const dark = "#2a1208";
+  ctx.save();
+  ctx.translate(look.x * 2, 1 + look.y);
+
+  if (fire.name === "Blaze") {
+    // Angry eyebrows and gritted teeth
+    drawEyes(4, 3.2, look, dark);
+    line([[-7.5, -4.5], [-1.5, -2]], dark, 1.8);
+    line([[7.5, -4.5], [1.5, -2]], dark, 1.8);
+    line([[-4, 7], [-2, 5.5], [0, 7], [2, 5.5], [4, 7]], dark, 1.4);
+  } else if (fire.name === "Flicker") {
+    // One raised eyebrow and a sneaky smirk
+    drawEyes(4, 3.2, look, dark);
+    line([[-7, -3], [-1.5, -3]], dark, 1.6);
+    line([[2, -5], [7, -6.5]], dark, 1.6);
+    line([[-3, 6.5], [1, 7], [4.5, 4.5]], dark, 1.4);
+  } else if (fire.name === "Sparky") {
+    // One big eye, one small eye and a goofy open mouth
+    circle(-4, -0.5, 4.2, "#ffffff");
+    circle(-4 + look.x * 1.9, -0.5 + look.y * 1.9, 1.7, dark);
+    circle(4.2, 0, 2.7, "#ffffff");
+    circle(4.2 + look.x * 1.2, look.y * 1.2, 1.4, dark);
+    oval(0.5, 6.5, 2.6, 2, dark);
+  } else {
+    // Cinder is on guard duty: a helmet and a serious mouth
+    drawEyes(4, 3.2, look, dark);
+    line([[-3, 6.5], [3, 6.5]], dark, 1.5);
+    ctx.fillStyle = "#d9b04a";
+    ctx.beginPath();
+    ctx.arc(0, -4.5, 7, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = "#8f6d1f";
+    ctx.fillRect(-9, -5.5, 18, 2.2);
+  }
+  ctx.restore();
+}
+
+// One flame shape: a round bottom with a point at the top
+function flame(width, height, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, -height);
+  ctx.bezierCurveTo(width * 0.4, -height * 0.4, width, 0, width * 0.9, 6);
+  ctx.bezierCurveTo(width * 0.7, 14, -width * 0.7, 14, -width * 0.9, 6);
+  ctx.bezierCurveTo(-width, 0, -width * 0.4, -height * 0.4, 0, -height);
+  ctx.fill();
+}
+
+// A smaller flame that sticks out at an angle
+function sideFlame(x, height, tilt, color) {
+  ctx.save();
+  ctx.translate(x, 1);
+  ctx.rotate(tilt);
+  flame(4.5, height, color);
+  ctx.restore();
+}
+
+function drawTopBar() {
+  ctx.textBaseline = "middle";
+  ctx.font = "bold 18px Georgia, serif";
+  ctx.fillStyle = "#ffd84a";
+  ctx.textAlign = "left";
+  ctx.fillText("Score " + score, 10, TOP_BAR / 2);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#f1e8da";
+  ctx.fillText("Level " + level, 190, TOP_BAR / 2);
+  if (freezeLeft > 0) {
+    ctx.fillStyle = "#8fe0ff";
+    ctx.fillText("Frozen " + Math.ceil(freezeLeft), 283, TOP_BAR / 2);
+  }
+
+  // Slime meter: full when he can throw again
+  const full = 1 - reload / SLIME_RELOAD;
+  ctx.fillStyle = "#2b3a29";
+  ctx.fillRect(WIDTH - 190, TOP_BAR / 2 - 6, 80, 12);
+  ctx.fillStyle = full === 1 ? "#4fc64a" : "#3a7a37";
+  ctx.fillRect(WIDTH - 190, TOP_BAR / 2 - 6, 80 * full, 12);
+
+  for (let i = 0; i < lives; i++) {
+    const x = WIDTH - 80 + i * 28;
+    circle(x, TOP_BAR / 2 + 2, 9, "#4fc64a");
+    circle(x - 3, TOP_BAR / 2 + 1, 2, "#173a15");
+    circle(x + 3, TOP_BAR / 2 + 1, 2, "#173a15");
+  }
+}
+
+function drawMessage(title, lines) {
+  const middle = TOP_BAR + (ROWS * TILE) / 2;
+  const boxHeight = 80 + lines.length * 26;
+  ctx.fillStyle = "rgba(20, 17, 15, 0.9)";
+  ctx.fillRect(40, middle - boxHeight / 2, WIDTH - 80, boxHeight);
+  ctx.strokeStyle = "#ffd84a";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(40, middle - boxHeight / 2, WIDTH - 80, boxHeight);
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#ffd84a";
+  ctx.font = "bold 34px Georgia, serif";
+  ctx.fillText(title, WIDTH / 2, middle - boxHeight / 2 + 38);
+  ctx.fillStyle = "#f1e8da";
+  ctx.font = "17px Georgia, serif";
+  lines.forEach((line, i) => {
+    ctx.fillText(line, WIDTH / 2, middle - boxHeight / 2 + 78 + i * 26);
+  });
+}
+
+function drawText(text, x, y, font, color, align = "center") {
+  ctx.font = font;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x, y);
+}
+
+function drawInitials(now) {
+  // The empty lines leave room for the big letters.
+  drawMessage("NEW HIGH SCORE!", [
+    "Score: " + score, "", "", "", "",
+    usingTouch ? "Swipe to pick letters, tap for next" : "Type your initials, then press Enter",
+  ]);
+  const middle = TOP_BAR + (ROWS * TILE) / 2 + 22;
+  initials.forEach((letter, i) => {
+    const x = WIDTH / 2 + (i - 1) * 70;
+    const chosen = i === initialSpot;
+    drawText(letter, x, middle, "bold 52px Courier New, monospace", chosen ? "#7be675" : "#f1e8da");
+    if (chosen) {
+      const bob = Math.sin(now / 150) * 2;
+      drawText("▲", x, middle - 38 - bob, "16px sans-serif", "#7be675");
+      drawText("▼", x, middle + 38 + bob, "16px sans-serif", "#7be675");
+    }
+  });
+}
+
+function drawGameOver() {
+  // One empty line for each row of the table
+  drawMessage("GAME OVER", [
+    "Level " + level + "     Score: " + score,
+    "",
+    ...highScores.map(() => ""),
+    usingTouch ? "Tap to play again" : "Press Space to play again",
+  ]);
+  const boxHeight = 80 + (highScores.length + 3) * 26;
+  const top = TOP_BAR + (ROWS * TILE) / 2 - boxHeight / 2 + 78;
+  if (highScores.length > 0) {
+    drawText("HIGH SCORES", WIDTH / 2, top + 26, "bold 15px Georgia, serif", "#8fe0ff");
+  }
+  highScores.forEach((row, i) => {
+    const y = top + (i + 2) * 26;
+    const color = i === newScoreRow ? "#7be675" : "#ffd84a";
+    const font = "bold 19px Courier New, monospace";
+    drawText(i + 1 + ".", WIDTH / 2 - 105, y, font, color, "left");
+    drawText(row.name, WIDTH / 2 - 60, y, font, color, "left");
+    drawText(row.score, WIDTH / 2 + 105, y, font, color, "right");
+  });
+}
+
+function draw(now) {
+  ctx.fillStyle = "#1f1b18";
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  drawTopBar();
+
+  ctx.save();
+  ctx.translate(
+    Math.sin(now / 17) * shake * 6,
+    TOP_BAR + Math.cos(now / 13) * shake * 6
+  );
+  drawMaze(now);
+  drawTorches(now);
+  drawCrown(now);
+  drawParticles();
+  for (const slime of slimes) {
+    const wobble = Math.sin(now / 40) * 1.5;
+    circle((slime.x + 0.5) * TILE, (slime.y + 0.5) * TILE, 6.5 + wobble, "#4fc64a");
+    circle((slime.x + 0.5) * TILE - 2, (slime.y + 0.5) * TILE - 2, 2.5, "#c9ffc4");
+  }
+  for (const fire of fires) drawFire(fire, now);
+  drawHero(now);
+  if (flash > 0) {
+    ctx.fillStyle = "rgba(150, 225, 255, " + flash * 0.35 + ")";
+    ctx.fillRect(0, 0, WIDTH, ROWS * TILE);
+  }
+  ctx.font = "bold 16px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#ffffff";
+  for (const popup of popups) {
+    ctx.fillText(popup.text, (popup.x + 0.5) * TILE, (popup.y - 0.6 + popup.life * 0.6) * TILE);
+  }
+  ctx.restore();
+
+  if (state === "title") {
+    drawMessage("SIR GLOOP", [
+      "Grab every gold coin in the castle!",
+      usingTouch ? "Swipe to move, tap to throw slime"
+            : "Arrow keys or WASD to move, Space to throw slime",
+      "Frost Orbs freeze the fires",
+      ...(highScores.length > 0
+        ? ["High score: " + highScores[0].name + "  " + highScores[0].score] : []),
+      usingTouch ? "Tap to start" : "Press Space to start",
+    ]);
+  } else if (state === "ready") {
+    drawMessage("Level " + level, [levelInfo(level).name, "Get ready!"]);
+  } else if (state === "levelup") {
+    drawMessage("Level clear!", [
+      "Next: " + levelInfo(level + 1).name,
+      "The fires are getting faster...",
+    ]);
+  } else if (state === "initials") {
+    drawInitials(now);
+  } else if (state === "gameover") {
+    drawGameOver();
+  }
+}
+
+// ---------- THE GAME LOOP ----------
+// The browser calls this about 60 times a second: update, draw, repeat.
+let lastTime = 0;
+function gameLoop(now) {
+  // dt is the time since the last picture, so speed is the same on any computer.
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+  update(dt);
+  draw(now);
+  requestAnimationFrame(gameLoop);
+}
+
+loadLevel();         // fill the maze so there is something behind the title
+setState("title");
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>

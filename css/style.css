@@ -689,8 +689,22 @@ button:focus-visible {
   background: var(--button);
 }
 
-/* Empty card, saved for a future project */
+/* Maze picture: the drawing itself is in index.html */
+.picture-maze svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.play-button {
+  align-self: flex-start;
+  margin-top: 16px;
+  text-align: center;
+}
+
+/* Empty card, saved for a future project. It gets its own row. */
 .card-empty {
+  grid-column: 1 / -1;
   justify-content: center;
   border: 2px dashed var(--dashes);
   background: transparent;
@@ -729,9 +743,9 @@ button:focus-visible {
     grid-template-columns: 1fr 1fr;
   }
 
-  /* The empty card gets its own row under the other two */
+  /* Four cards fit neatly as two rows of two */
   .card-empty {
-    grid-column: 1 / -1;
+    grid-column: auto;
   }
 }
 
