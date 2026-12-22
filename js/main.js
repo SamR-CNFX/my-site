@@ -64,7 +64,7 @@ updateThemeButton();
 const tagline = document.querySelector(".tagline");
 const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const START_DELAY = 1000; // wait for the name to slide in (1000 = 1 second)
+const START_DELAY = 900; // wait for the name to slide in (1000 = 1 second)
 const TYPING_SPEED = 55; // time between letters. Smaller is faster.
 
 function typeTagline() {
@@ -93,8 +93,27 @@ function typeTagline() {
   setTimeout(typeNextLetter, START_DELAY);
 }
 
-// Some people set their computer to show less movement.
-// They see the whole tagline straight away.
-if (!lessMotion) {
+// 5. Eclipse opening: when it ends, the name slides in and the typing starts
+let openingFinished = false;
+
+function finishOpening() {
+  if (openingFinished) {
+    return; // it already ended, so don't start the typing twice
+  }
+  openingFinished = true;
+  page.classList.remove("opening"); // CSS fades out the eclipse and slides in the name
   typeTagline();
+}
+
+// Some people set their computer to show less movement.
+// They skip the opening and see the whole tagline straight away.
+if (!lessMotion) {
+  // "finished" tells us when the sun and moon have faded away
+  const sceneFade = document.querySelector(".eclipse-scene").getAnimations()[0];
+  sceneFade.finished.then(finishOpening);
+
+  // Clicking, scrolling or pressing a key skips the opening
+  ["pointerdown", "wheel", "keydown"].forEach((action) => {
+    window.addEventListener(action, finishOpening, { once: true, passive: true });
+  });
 }

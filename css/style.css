@@ -13,6 +13,9 @@
   --button-hover: #174aa5;
   --dashes: #c3c6cc;
   --site-picture: #dce7fa;
+  --eclipse-sky: #46506b; /* how dark the sky gets during the eclipse */
+  --moon-light: #59617a;
+  --moon-dark: #2b3042;
 }
 
 /* Dark mode: the same names with different colors.
@@ -29,6 +32,9 @@
   --button-hover: #245abf;
   --dashes: #525761;
   --site-picture: #2b3a57;
+  --eclipse-sky: #08090c;
+  --moon-light: #343a47;
+  --moon-dark: #0d0f13;
 }
 
 /* BASICS */
@@ -163,6 +169,150 @@ button:focus-visible {
   display: block;
 }
 
+/* ECLIPSE OPENING
+   What happens, in seconds:
+   0.0  a small ball of light forms
+   0.9  it expands into a sun
+   1.8  the moon moves across and covers it
+   3.9  the sun and moon fade away
+   4.6  JavaScript removes "opening" and the name slides in */
+.eclipse {
+  --size: min(44vmin, 320px); /* how big the sun is */
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  background: var(--background);
+  transition: opacity 0.6s, visibility 0.6s;
+  animation: sky 4.6s linear;
+}
+
+.opening .eclipse {
+  opacity: 1;
+  visibility: visible;
+}
+
+.eclipse-scene {
+  display: grid;
+  place-items: center;
+  animation: scene-fade 0.7s 3.9s ease-in forwards;
+}
+
+/* Stacks every shape in the same spot */
+.eclipse-scene > * {
+  grid-area: 1 / 1;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+}
+
+.sun {
+  background: radial-gradient(circle, #ffffff 0%, #fff3c4 30%, #ffd04f 62%, #ff9a2e 100%);
+  box-shadow: 0 0 50px 8px rgb(255 176 64 / 0.65);
+  animation: sun-forms 1.8s backwards;
+}
+
+/* The burst and shockwave rush outward when the sun expands */
+.burst {
+  background: radial-gradient(circle, rgb(255 214 110 / 0.9), rgb(255 160 60 / 0.35) 45%, transparent 70%);
+  animation: rush-out 1.2s 0.9s ease-out both;
+}
+
+.shockwave {
+  border: 3px solid #ffb648;
+  animation: rush-out 1.4s 1s ease-out both;
+}
+
+/* The glow you see around the moon when the sun is covered */
+.corona {
+  background: radial-gradient(circle, #fff6dc 48%, rgb(255 205 120 / 0.55) 54%, transparent 70%);
+  animation: corona-glows 1s 2.7s ease-out both;
+}
+
+.moon {
+  background: radial-gradient(circle at 35% 30%, var(--moon-light), var(--moon-dark) 75%);
+  animation: moon-crosses 1.6s 1.8s cubic-bezier(0.25, 0.7, 0.35, 1) both;
+}
+
+@keyframes sun-forms {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(0.1);
+    animation-timing-function: ease-in-out;
+  }
+  50% {
+    transform: scale(0.07); /* shrinks a little before it expands */
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes rush-out {
+  0% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(4);
+  }
+}
+
+@keyframes corona-glows {
+  from {
+    opacity: 0;
+    transform: scale(1);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.75);
+  }
+}
+
+@keyframes moon-crosses {
+  from {
+    transform: translate(calc(50vw + 100%), -25vh) scale(1.03);
+  }
+  to {
+    transform: scale(1.03); /* a tiny bit bigger, so it hides the whole sun */
+  }
+}
+
+@keyframes scene-fade {
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+/* The sky gets dark as the moon covers the sun, then goes back to normal */
+@keyframes sky {
+  0%,
+  46% {
+    background: var(--background);
+  }
+  70%,
+  84% {
+    background: var(--eclipse-sky);
+  }
+  100% {
+    background: var(--background);
+  }
+}
+
 /* BIG INTRO */
 .intro {
   padding-block: 140px;
@@ -186,6 +336,13 @@ button:focus-visible {
 .slide-in {
   display: inline-block; /* needed for things to be able to slide */
   animation: slide-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+/* Hides the name and tagline until the eclipse is over */
+.opening .slide-in,
+.opening .tagline {
+  opacity: 0;
+  animation: none;
 }
 
 /* Your name is blue and slides in a moment after "Hi, I'm" */
@@ -517,6 +674,10 @@ button:focus-visible {
   .slide-in,
   .tagline {
     animation: none;
+  }
+
+  .eclipse {
+    display: none;
   }
 
   html {

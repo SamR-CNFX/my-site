@@ -16,6 +16,11 @@
     } catch (error) {
       // Saving is blocked in this browser, so stay in light mode
     }
+
+    // Play the eclipse opening, unless this person prefers less movement
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.documentElement.classList.add("opening");
+    }
   </script>
   <!-- Connects the CSS file (the look) -->
   <link rel="stylesheet" href="css/style.css">
@@ -23,6 +28,18 @@
   <script src="js/main.js" defer></script>
 </head>
 <body>
+
+  <!-- ECLIPSE OPENING: covers the screen when the page loads, then fades away.
+       The shapes are drawn and moved in style.css. -->
+  <div class="eclipse" aria-hidden="true">
+    <div class="eclipse-scene">
+      <div class="burst"></div>
+      <div class="shockwave"></div>
+      <div class="corona"></div>
+      <div class="sun"></div>
+      <div class="moon"></div>
+    </div>
+  </div>
 
   <!-- MENU BAR: each href="#..." jumps to the section with that id -->
   <header class="site-header">
