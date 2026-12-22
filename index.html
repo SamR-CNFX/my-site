@@ -36,8 +36,77 @@
       <div class="burst"></div>
       <div class="shockwave"></div>
       <div class="corona"></div>
-      <div class="sun"></div>
-      <div class="moon"></div>
+      <div class="sun">
+        <svg viewBox="0 0 200 200">
+          <defs>
+            <radialGradient id="sun-color">
+              <stop offset="0" stop-color="#fffdf2"/>
+              <stop offset="0.45" stop-color="#ffe89a"/>
+              <stop offset="0.8" stop-color="#ffbe42"/>
+              <stop offset="1" stop-color="#f47a1c"/>
+            </radialGradient>
+            <!-- Makes random fiery patches -->
+            <filter id="fire" x="0" y="0" width="1" height="1">
+              <feTurbulence type="fractalNoise" baseFrequency="0.075" numOctaves="5" seed="4"/>
+              <feColorMatrix values="0 0 0 0 0.93  0 0 0 0 0.36  0 0 0 0 0.05  3.4 0 0 0 -1.45"/>
+            </filter>
+            <clipPath id="ball"><circle cx="100" cy="100" r="100"/></clipPath>
+          </defs>
+          <g clip-path="url(#ball)">
+            <rect width="200" height="200" fill="url(#sun-color)"/>
+            <rect width="200" height="200" filter="url(#fire)" opacity="0.5"/>
+          </g>
+        </svg>
+      </div>
+      <div class="moon">
+        <svg viewBox="0 0 200 200">
+          <defs>
+            <!-- Makes a bumpy, rocky surface with light and shadow -->
+            <filter id="rock" x="0" y="0" width="1" height="1">
+              <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="5" seed="8"/>
+              <feDiffuseLighting surfaceScale="5" diffuseConstant="1.1" lighting-color="#a9afbd">
+                <feDistantLight azimuth="180" elevation="52"/>
+              </feDiffuseLighting>
+            </filter>
+            <filter id="soft"><feGaussianBlur stdDeviation="7"/></filter>
+            <linearGradient id="crater-color">
+              <stop offset="0" stop-color="#1d212c" stop-opacity="0.75"/>
+              <stop offset="0.7" stop-color="#4b5160" stop-opacity="0.35"/>
+              <stop offset="1" stop-color="#dfe3ec" stop-opacity="0.6"/>
+            </linearGradient>
+            <symbol id="crater" viewBox="0 0 20 20">
+              <circle cx="10" cy="10" r="9" fill="url(#crater-color)" stroke="#d5d9e3" stroke-opacity="0.25"/>
+            </symbol>
+            <radialGradient id="moon-shade">
+              <stop offset="0.55" stop-color="#0a0c12" stop-opacity="0"/>
+              <stop offset="1" stop-color="#0a0c12" stop-opacity="0.75"/>
+            </radialGradient>
+          </defs>
+          <g clip-path="url(#ball)">
+            <rect width="200" height="200" filter="url(#rock)"/>
+            <!-- The big dark patches you can see on the real moon -->
+            <g fill="#262b38" opacity="0.6" filter="url(#soft)">
+              <ellipse cx="78" cy="74" rx="32" ry="24"/>
+              <ellipse cx="122" cy="96" rx="27" ry="20"/>
+              <ellipse cx="66" cy="132" rx="22" ry="28"/>
+            </g>
+            <use href="#crater" x="49" y="45" width="26" height="26"/>
+            <use href="#crater" x="120" y="38" width="16" height="16"/>
+            <use href="#crater" x="133" y="77" width="30" height="30"/>
+            <use href="#crater" x="87" y="89" width="18" height="18"/>
+            <use href="#crater" x="44" y="108" width="20" height="20"/>
+            <use href="#crater" x="101" y="125" width="34" height="34"/>
+            <use href="#crater" x="70" y="148" width="16" height="16"/>
+            <use href="#crater" x="153" y="125" width="14" height="14"/>
+            <use href="#crater" x="99" y="63" width="10" height="10"/>
+            <use href="#crater" x="32" y="82" width="12" height="12"/>
+            <use href="#crater" x="133" y="113" width="10" height="10"/>
+            <use href="#crater" x="83" y="123" width="10" height="10"/>
+            <rect width="200" height="200" fill="url(#moon-shade)"/>
+          </g>
+        </svg>
+      </div>
+      <div class="diamond"></div>
     </div>
   </div>
 
