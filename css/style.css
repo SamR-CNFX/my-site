@@ -172,10 +172,59 @@ button:focus-visible {
   letter-spacing: -0.03em;
 }
 
+/* The slide: starts off to the left and invisible, ends in its normal place */
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-80px);
+  }
+}
+
+.slide-in {
+  display: inline-block; /* needed for things to be able to slide */
+  animation: slide-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+/* Your name is blue and slides in a moment after "Hi, I'm" */
+.intro-name {
+  color: var(--accent);
+  animation-delay: 0.25s;
+}
+
+/* Keeps the tagline hidden until the typing is ready to start */
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
 .tagline {
+  animation: appear 0.01s 0.7s backwards;
   margin: 20px 0 36px;
   color: var(--soft-text);
   font-size: 22px;
+}
+
+/* TYPING EFFECT: JavaScript moves letters from "untyped" to "typed" */
+.untyped {
+  color: transparent; /* takes up space, so nothing jumps around */
+}
+
+/* The blinking cursor is the right edge of the typed letters */
+.typed {
+  margin-right: -3px;
+  border-right: 3px solid var(--accent);
+}
+
+.typed.finished {
+  animation: blink 1s step-end 3 forwards;
+}
+
+@keyframes blink {
+  50%,
+  100% {
+    border-color: transparent;
+  }
 }
 
 .button {
@@ -389,8 +438,13 @@ button:focus-visible {
   }
 }
 
-/* Turns off smooth scrolling for people who prefer less motion */
+/* Turns off movement for people who prefer less motion */
 @media (prefers-reduced-motion: reduce) {
+  .slide-in,
+  .tagline {
+    animation: none;
+  }
+
   html {
     scroll-behavior: auto;
   }

@@ -59,3 +59,42 @@ themeButton.addEventListener("click", () => {
 });
 
 updateThemeButton();
+
+// 4. Typing effect for the tagline
+const tagline = document.querySelector(".tagline");
+const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const START_DELAY = 1000; // wait for the name to slide in (1000 = 1 second)
+const TYPING_SPEED = 55; // time between letters. Smaller is faster.
+
+function typeTagline() {
+  const words = tagline.textContent;
+  const typed = document.createElement("span");
+  const untyped = document.createElement("span");
+  typed.className = "typed";
+  untyped.className = "untyped";
+  untyped.textContent = words;
+  tagline.replaceChildren(typed, untyped);
+
+  let count = 0;
+
+  function typeNextLetter() {
+    count = count + 1;
+    typed.textContent = words.slice(0, count);
+    untyped.textContent = words.slice(count);
+
+    if (count < words.length) {
+      setTimeout(typeNextLetter, TYPING_SPEED);
+    } else {
+      typed.classList.add("finished"); // the cursor blinks, then disappears
+    }
+  }
+
+  setTimeout(typeNextLetter, START_DELAY);
+}
+
+// Some people set their computer to show less movement.
+// They see the whole tagline straight away.
+if (!lessMotion) {
+  typeTagline();
+}
