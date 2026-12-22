@@ -1,11 +1,34 @@
 /* COLORS: change one here and it updates everywhere */
+
+/* Light mode */
 :root {
+  color-scheme: light;
   --background: #fafaf8;
   --card: #ffffff;
   --text: #26282c;
   --soft-text: #5c6068;
   --line: #dfe0e3;
   --accent: #1f5fd0;
+  --button: #1f5fd0;
+  --button-hover: #174aa5;
+  --dashes: #c3c6cc;
+  --site-picture: #dce7fa;
+}
+
+/* Dark mode: the same names with different colors.
+   JavaScript turns this on by adding data-theme="dark" to the page. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #17191d;
+  --card: #212429;
+  --text: #e9eaed;
+  --soft-text: #a9adb6;
+  --line: #383c44;
+  --accent: #8ab4ff;
+  --button: #2f6bdb;
+  --button-hover: #245abf;
+  --dashes: #525761;
+  --site-picture: #2b3a57;
 }
 
 /* BASICS */
@@ -38,7 +61,8 @@ a {
   color: var(--accent);
 }
 
-a:focus-visible {
+a:focus-visible,
+button:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 4px;
 }
@@ -62,11 +86,12 @@ a:focus-visible {
 .nav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 20px;
   min-height: 64px;
 }
 
 .logo {
+  margin-right: auto; /* pushes everything else to the right */
   color: var(--text);
   font-weight: 700;
   text-decoration: none;
@@ -95,6 +120,46 @@ a:focus-visible {
   border-bottom-color: var(--accent);
 }
 
+/* DARK MODE BUTTON */
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0; /* stops the button getting squashed */
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.theme-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Only show one icon at a time */
+.icon-sun,
+[data-theme="dark"] .icon-moon {
+  display: none;
+}
+
+[data-theme="dark"] .icon-sun {
+  display: block;
+}
+
 /* BIG INTRO */
 .intro {
   padding-block: 140px;
@@ -117,14 +182,14 @@ a:focus-visible {
   display: inline-block;
   padding: 12px 24px;
   border-radius: 6px;
-  background: var(--accent);
+  background: var(--button);
   color: #ffffff;
   font-weight: 600;
   text-decoration: none;
 }
 
 .button:hover {
-  background: #174aa5;
+  background: var(--button-hover);
 }
 
 /* SECTIONS */
@@ -224,7 +289,7 @@ a:focus-visible {
 /* Website picture: a tiny version of this page */
 .picture-site {
   padding: 28px 28px 0;
-  background: #dce7fa;
+  background: var(--site-picture);
 }
 
 .mini-page {
@@ -257,13 +322,13 @@ a:focus-visible {
   width: 64px;
   height: 18px;
   margin-top: 14px;
-  background: var(--accent);
+  background: var(--button);
 }
 
 /* Empty card, saved for a future project */
 .card-empty {
   justify-content: center;
-  border: 2px dashed #c3c6cc;
+  border: 2px dashed var(--dashes);
   background: transparent;
   color: var(--soft-text);
   text-align: center;
@@ -308,8 +373,19 @@ a:focus-visible {
     padding-block: 48px;
   }
 
+  .nav {
+    gap: 14px;
+  }
+
   .nav-links {
-    gap: 18px;
+    gap: 14px;
+  }
+}
+
+/* VERY SMALL PHONES: thinner side edges so the menu fits */
+@media (max-width: 360px) {
+  .container {
+    padding-inline: 16px;
   }
 }
 

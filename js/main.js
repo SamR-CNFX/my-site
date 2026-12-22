@@ -33,3 +33,29 @@ function highlightMenu() {
 window.addEventListener("scroll", highlightMenu);
 window.addEventListener("resize", highlightMenu);
 highlightMenu();
+
+// 3. Dark mode button
+const page = document.documentElement;
+const themeButton = document.querySelector(".theme-toggle");
+
+// Tells screen readers whether dark mode is on
+function updateThemeButton() {
+  themeButton.setAttribute("aria-pressed", page.dataset.theme === "dark");
+}
+
+themeButton.addEventListener("click", () => {
+  // Switch to the opposite of the current mode
+  const newTheme = page.dataset.theme === "dark" ? "light" : "dark";
+  page.dataset.theme = newTheme;
+  updateThemeButton();
+
+  // localStorage is a small notebook the browser keeps for this site.
+  // The script at the top of index.html reads it when the page loads.
+  try {
+    localStorage.setItem("theme", newTheme);
+  } catch (error) {
+    // Saving is blocked, so the choice only lasts until the page closes
+  }
+});
+
+updateThemeButton();

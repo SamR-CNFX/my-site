@@ -6,6 +6,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sam | Portfolio</title>
   <meta name="description" content="Sam's portfolio website, built at App Camp.">
+  <!-- Uses the saved dark/light choice right away, before the page is drawn,
+       so dark mode doesn't flash white when the page loads -->
+  <script>
+    try {
+      if (localStorage.getItem("theme") === "dark") {
+        document.documentElement.dataset.theme = "dark";
+      }
+    } catch (error) {
+      // Saving is blocked in this browser, so stay in light mode
+    }
+  </script>
   <!-- Connects the CSS file (the look) -->
   <link rel="stylesheet" href="css/style.css">
   <!-- Connects the JavaScript file (the behavior) -->
@@ -22,6 +33,16 @@
         <a href="#projects">Projects</a>
         <a href="#contact">Contact</a>
       </div>
+      <!-- DARK MODE BUTTON: CSS shows the moon in light mode and the sun in dark mode -->
+      <button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false">
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>
+        </svg>
+      </button>
     </nav>
   </header>
 
