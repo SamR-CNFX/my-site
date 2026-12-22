@@ -14,6 +14,9 @@
   --dashes: #c3c6cc;
   --site-picture: #dce7fa;
   --eclipse-sky: #2c3550; /* the sky during the eclipse */
+  --sky-top: #dbe9fb; /* the background: a soft sunrise */
+  --sky-bottom: #ffe9d6;
+  --sky-glow: #fff6dc;
 }
 
 /* Dark mode: the same names with different colors.
@@ -31,6 +34,9 @@
   --dashes: #525761;
   --site-picture: #2b3a57;
   --eclipse-sky: #08090c;
+  --sky-top: #0b1020; /* the background: a night sky */
+  --sky-bottom: #1a1c36;
+  --sky-glow: #2c2f60;
 }
 
 /* BASICS */
@@ -67,6 +73,69 @@ a:focus-visible,
 button:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 4px;
+}
+
+/* SKY BACKGROUND
+   Two layers that stay still behind the page while it scrolls.
+   "before" is the sky, and "after" is the part that moves. */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  z-index: -1; /* behind everything */
+  inset: 0;
+  pointer-events: none; /* clicks go straight through */
+}
+
+body::before {
+  background: linear-gradient(var(--sky-top), var(--sky-bottom));
+}
+
+/* Light mode: a pale glow that slowly drifts */
+body::after {
+  background: radial-gradient(closest-side, var(--sky-glow), transparent);
+  animation: drift 24s ease-in-out infinite alternate;
+}
+
+/* Dark mode: a faint glow and stars that stay still.
+   Each small circle is a star, and the pattern repeats across the screen. */
+[data-theme="dark"] body::before {
+  background:
+    radial-gradient(circle at 8% 14%, rgb(255 255 255 / 0.55) 0.8px, transparent 1.6px) 0 0 / 460px 420px,
+    radial-gradient(circle at 31% 62%, rgb(207 220 255 / 0.5) 0.8px, transparent 1.6px) 0 0 / 460px 420px,
+    radial-gradient(circle at 54% 27%, rgb(255 255 255 / 0.4) 0.6px, transparent 1.4px) 0 0 / 460px 420px,
+    radial-gradient(circle at 73% 81%, rgb(255 255 255 / 0.5) 0.8px, transparent 1.6px) 0 0 / 460px 420px,
+    radial-gradient(circle at 91% 43%, rgb(207 220 255 / 0.4) 0.6px, transparent 1.4px) 0 0 / 460px 420px,
+    radial-gradient(ellipse at 75% 30%, var(--sky-glow), transparent 60%),
+    linear-gradient(var(--sky-top), var(--sky-bottom));
+}
+
+/* Dark mode: brighter stars that twinkle */
+[data-theme="dark"] body::after {
+  background:
+    radial-gradient(circle at 18% 38%, rgb(255 255 255 / 0.9) 1px, transparent 2px) 0 0 / 610px 530px,
+    radial-gradient(circle at 47% 86%, rgb(207 220 255 / 0.9) 1px, transparent 2px) 0 0 / 610px 530px,
+    radial-gradient(circle at 66% 12%, rgb(255 255 255 / 0.9) 1.2px, transparent 2.2px) 0 0 / 610px 530px,
+    radial-gradient(circle at 87% 64%, rgb(255 236 207 / 0.9) 1px, transparent 2px) 0 0 / 610px 530px;
+  animation: twinkle 4s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  from {
+    transform: translate(-18%, -12%);
+  }
+  to {
+    transform: translate(18%, 12%);
+  }
+}
+
+@keyframes twinkle {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0.85;
+  }
 }
 
 /* Keeps content centered and stops it getting too wide */
@@ -707,7 +776,7 @@ button:focus-visible {
   grid-column: 1 / -1;
   justify-content: center;
   border: 2px dashed var(--dashes);
-  background: transparent;
+  background: var(--background);
   color: var(--soft-text);
   text-align: center;
 }
@@ -832,7 +901,9 @@ button:focus-visible {
 /* Turns off movement for people who prefer less motion */
 @media (prefers-reduced-motion: reduce) {
   .slide-in,
-  .tagline {
+  .tagline,
+  body::after,
+  [data-theme="dark"] body::after {
     animation: none;
   }
 
