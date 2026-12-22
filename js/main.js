@@ -108,9 +108,13 @@ function finishOpening() {
 // Some people set their computer to show less movement.
 // They skip the opening and see the whole tagline straight away.
 if (!lessMotion) {
-  // "finished" tells us when the sun and moon have faded away
-  const sceneFade = document.querySelector(".eclipse-scene").getAnimations()[0];
-  sceneFade.finished.then(finishOpening);
+  // sky.js draws the eclipse, then calls finishOpening.
+  // If something goes wrong, skip straight to the page.
+  try {
+    window.playEclipse(finishOpening);
+  } catch (error) {
+    finishOpening();
+  }
 
   // Clicking, scrolling or pressing a key skips the opening
   ["pointerdown", "wheel", "keydown"].forEach((action) => {
