@@ -125,8 +125,8 @@ button:focus-visible {
   display: grid;
   place-items: center;
   flex-shrink: 0; /* stops the button getting squashed */
-  width: 40px;
-  height: 40px;
+  width: 44px; /* 44px is a good size for a thumb */
+  height: 44px;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -135,9 +135,12 @@ button:focus-visible {
   cursor: pointer;
 }
 
-.theme-toggle:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+/* Only for a mouse, so the button doesn't stay blue after a tap */
+@media (hover: hover) {
+  .theme-toggle:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
 }
 
 .theme-toggle svg {
@@ -408,33 +411,104 @@ button:focus-visible {
   font-size: 15px;
 }
 
-/* SMALL SCREENS: these rules only apply at 760px wide or less */
-@media (max-width: 760px) {
+/* TABLETS AND SIDEWAYS PHONES: 900px wide or less */
+@media (max-width: 900px) {
   .cards {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
   }
 
-  .intro {
-    padding-block: 88px;
-  }
-
-  .section {
-    padding-block: 48px;
-  }
-
-  .nav {
-    gap: 14px;
-  }
-
-  .nav-links {
-    gap: 14px;
+  /* The empty card gets its own row under the other two */
+  .card-empty {
+    grid-column: 1 / -1;
   }
 }
 
-/* VERY SMALL PHONES: thinner side edges so the menu fits */
+/* PHONES: 600px wide or less */
+@media (max-width: 600px) {
+  .nav,
+  .nav-links {
+    gap: 14px;
+  }
+
+  .logo {
+    padding-block: 8px; /* easier to tap */
+  }
+
+  .intro {
+    padding-block: 72px 56px;
+  }
+
+  .intro h1 {
+    font-size: 16vw; /* 16% of the screen width, so it fills the phone */
+  }
+
+  .tagline {
+    margin-block: 16px 32px;
+  }
+
+  /* A wide button is easy to reach with either thumb */
+  .button {
+    display: block;
+    text-align: center;
+  }
+
+  .section {
+    padding-block: 40px;
+  }
+
+  .cards {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .card-picture {
+    height: 150px;
+  }
+
+  .card-body {
+    padding: 20px;
+  }
+
+  .contact-list li {
+    margin-top: 0;
+  }
+
+  /* Makes the links taller, so they're easier to tap */
+  .contact-list a {
+    display: inline-block;
+    padding-block: 8px;
+  }
+
+  .site-footer {
+    margin-top: 24px;
+  }
+}
+
+/* VERY SMALL PHONES: tighter spacing so the menu fits */
 @media (max-width: 360px) {
   .container {
     padding-inline: 16px;
+  }
+
+  .nav,
+  .nav-links {
+    gap: 12px;
+  }
+}
+
+/* SHORT SCREENS, like a phone turned sideways: the menu scrolls away
+   with the page, so there's more room to read */
+@media (max-height: 480px) {
+  html {
+    scroll-padding-top: 0;
+  }
+
+  .site-header {
+    position: static;
+  }
+
+  .intro {
+    padding-block: 48px;
   }
 }
 
