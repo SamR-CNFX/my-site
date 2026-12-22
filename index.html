@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- This line makes the page fit phone screens -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sam | Portfolio</title>
+  <meta name="description" content="Sam's portfolio website, built at App Camp.">
+  <!-- Connects the CSS file (the look) -->
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Connects the JavaScript file (the behavior) -->
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+
+  <!-- MENU BAR: each href="#..." jumps to the section with that id -->
+  <header class="site-header">
+    <nav class="nav container" aria-label="Main menu">
+      <a class="logo" href="#home">Sam</a>
+      <div class="nav-links">
+        <a href="#about">About</a>
+        <a href="#projects">Projects</a>
+        <a href="#contact">Contact</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- BIG INTRO -->
+    <section id="home" class="intro container">
+      <h1>Hi, I'm Sam</h1>
+      <p class="tagline">I'm learning to build things for the web.</p>
+      <a class="button" href="#projects">See my projects</a>
+    </section>
+
+    <!-- ABOUT ME: change the words between <p> and </p> -->
+    <section id="about" class="section container">
+      <h2>About Me</h2>
+      <p class="about-text">
+        I'm learning to build websites at App Camp. This is my first site,
+        made with HTML, CSS and JavaScript.
+      </p>
+    </section>
+
+    <!-- PROJECTS: each <article> is one card. Copy one to add another. -->
+    <section id="projects" class="section container">
+      <h2>Projects</h2>
+      <div class="cards">
+        <article class="card">
+          <h3>My Portfolio Site</h3>
+          <p>The website you're looking at now. I made it to share what I build.</p>
+          <p class="card-note">HTML, CSS, JavaScript</p>
+        </article>
+
+        <article class="card card-empty">
+          <h3>Coming soon</h3>
+          <p>My next project will go here.</p>
+        </article>
+
+        <article class="card card-empty">
+          <h3>Coming soon</h3>
+          <p>Another project will go here.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- CONTACT: these are SAMPLE links. Change both the href and the words.
+         Only use details you're happy for anyone online to see. -->
+    <section id="contact" class="section container">
+      <h2>Contact</h2>
+      <p>Want to say hello? Here's how to reach me.</p>
+      <ul class="contact-list">
+        <li><a href="mailto:you@example.com">you@example.com</a> (sample email)</li>
+        <li><a href="https://github.com/">github.com</a> (sample link)</li>
+      </ul>
+    </section>
+  </main>
+
+  <!-- FOOTER: JavaScript fills in the year -->
+  <footer class="site-footer">
+    <p class="container">&copy; <span id="year"></span> Sam</p>
+  </footer>
+
+</body>
+</html>

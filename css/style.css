@@ -1,0 +1,227 @@
+/* COLORS: change one here and it updates everywhere */
+:root {
+  --background: #fafaf8;
+  --card: #ffffff;
+  --text: #26282c;
+  --soft-text: #5c6068;
+  --line: #dfe0e3;
+  --accent: #1f5fd0;
+}
+
+/* BASICS */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  /* Leaves room for the menu bar when jumping to a section */
+  scroll-padding-top: 64px;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: system-ui, "Segoe UI", Arial, sans-serif;
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+}
+
+a {
+  color: var(--accent);
+}
+
+a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
+/* Keeps content centered and stops it getting too wide */
+.container {
+  width: 100%;
+  max-width: 1000px;
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+
+/* MENU BAR: "sticky" keeps it at the top as you scroll */
+.site-header {
+  position: sticky;
+  top: 0;
+  background: var(--background);
+  border-bottom: 1px solid var(--line);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+}
+
+.logo {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.nav-links {
+  display: flex;
+  gap: 28px;
+}
+
+.nav-links a {
+  padding-block: 8px;
+  border-bottom: 2px solid transparent;
+  color: var(--soft-text);
+  font-size: 16px;
+  text-decoration: none;
+}
+
+/* JavaScript adds "active" to the link for the section on screen */
+.nav-links a:hover,
+.nav-links a.active {
+  color: var(--accent);
+}
+
+.nav-links a.active {
+  border-bottom-color: var(--accent);
+}
+
+/* BIG INTRO */
+.intro {
+  padding-block: 140px;
+}
+
+.intro h1 {
+  margin: 0;
+  /* Grows with the screen, between 44px and 88px */
+  font-size: clamp(44px, 10vw, 88px);
+  letter-spacing: -0.03em;
+}
+
+.tagline {
+  margin: 20px 0 36px;
+  color: var(--soft-text);
+  font-size: 22px;
+}
+
+.button {
+  display: inline-block;
+  padding: 12px 24px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button:hover {
+  background: #174aa5;
+}
+
+/* SECTIONS */
+.section {
+  padding-block: 72px;
+}
+
+.section h2 {
+  margin: 0 0 24px;
+  font-size: 34px;
+  letter-spacing: -0.02em;
+}
+
+.about-text {
+  max-width: 620px;
+  margin: 0;
+}
+
+/* PROJECT CARDS: three side by side */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.card {
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.card h3 {
+  margin: 0 0 12px;
+  font-size: 21px;
+}
+
+.card p {
+  margin: 0;
+  font-size: 16px;
+}
+
+.card .card-note {
+  margin-top: 20px;
+  color: var(--soft-text);
+  font-size: 14px;
+}
+
+.card-empty {
+  border-style: dashed;
+  background: transparent;
+  color: var(--soft-text);
+}
+
+/* CONTACT */
+.contact-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contact-list li {
+  margin-top: 8px;
+  color: var(--soft-text);
+}
+
+/* FOOTER */
+.site-footer {
+  margin-top: 48px;
+  padding-block: 24px;
+  border-top: 1px solid var(--line);
+  color: var(--soft-text);
+  font-size: 15px;
+}
+
+/* SMALL SCREENS: these rules only apply at 760px wide or less */
+@media (max-width: 760px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+
+  .intro {
+    padding-block: 88px;
+  }
+
+  .section {
+    padding-block: 48px;
+  }
+
+  .nav-links {
+    gap: 18px;
+  }
+}
+
+/* Turns off smooth scrolling for people who prefer less motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
