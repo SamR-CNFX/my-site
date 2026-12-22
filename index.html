@@ -46,20 +46,47 @@
     <section id="projects" class="section container">
       <h2>Projects</h2>
       <div class="cards">
+        <!-- Day 1: text adventure game -->
         <article class="card">
-          <h3>My Portfolio Site</h3>
-          <p>The website you're looking at now. I made it to share what I build.</p>
-          <p class="card-note">HTML, CSS, JavaScript</p>
+          <!-- The little picture on top. aria-hidden tells screen readers to skip it. -->
+          <div class="card-picture picture-game" aria-hidden="true">
+            <p class="game-title">ESCAPE FROM STATION KEPLER-9</p>
+            <p>You wake up to alarms.</p>
+            <p>&gt; look<span class="cursor"></span></p>
+          </div>
+          <div class="card-body">
+            <!-- &#8209; is a hyphen that keeps "Kepler-9" on one line -->
+            <h3>Escape from Station Kepler&#8209;9</h3>
+            <p>
+              My Day 1 project: a funny text adventure game set on a broken
+              space station. Find the keycard and reach the last escape pod
+              before your oxygen runs out.
+            </p>
+            <p class="card-note">Python</p>
+          </div>
+        </article>
+
+        <!-- Day 2: this website -->
+        <article class="card">
+          <div class="card-picture picture-site" aria-hidden="true">
+            <div class="mini-page">
+              <p>Hi, I'm Sam</p>
+              <span class="mini-line"></span>
+              <span class="mini-button"></span>
+            </div>
+          </div>
+          <div class="card-body">
+            <h3>My Portfolio Site</h3>
+            <p>The website you're looking at now. I made it to share what I build.</p>
+            <p class="card-note">HTML, CSS, JavaScript</p>
+          </div>
         </article>
 
         <article class="card card-empty">
-          <h3>Coming soon</h3>
-          <p>My next project will go here.</p>
-        </article>
-
-        <article class="card card-empty">
-          <h3>Coming soon</h3>
-          <p>Another project will go here.</p>
+          <div class="card-body">
+            <h3>Coming soon</h3>
+            <p>My next project will go here.</p>
+          </div>
         </article>
       </div>
     </section>

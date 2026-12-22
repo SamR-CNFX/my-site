@@ -151,10 +151,19 @@ a:focus-visible {
 }
 
 .card {
-  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; /* keeps the picture inside the rounded corners */
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--card);
+}
+
+.card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 24px;
 }
 
 .card h3 {
@@ -167,16 +176,101 @@ a:focus-visible {
   font-size: 16px;
 }
 
+/* "margin-top: auto" pushes this line to the bottom of the card */
 .card .card-note {
-  margin-top: 20px;
+  margin-top: auto;
+  padding-top: 20px;
   color: var(--soft-text);
   font-size: 14px;
 }
 
+/* The picture area at the top of a card */
+.card-picture {
+  height: 170px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Game picture: looks like the terminal the game runs in */
+.picture-game {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px 24px;
+  background: #14181f;
+  color: #c9d1dc;
+  font-family: Consolas, Menlo, monospace;
+}
+
+.picture-game p {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.picture-game .game-title {
+  color: #ffab5e;
+  font-weight: 700;
+}
+
+.cursor {
+  display: inline-block;
+  width: 8px;
+  height: 16px;
+  margin-left: 6px;
+  background: #c9d1dc;
+  vertical-align: text-bottom;
+}
+
+/* Website picture: a tiny version of this page */
+.picture-site {
+  padding: 28px 28px 0;
+  background: #dce7fa;
+}
+
+.mini-page {
+  height: 100%;
+  padding: 24px 20px;
+  border-radius: 6px 6px 0 0;
+  background: var(--background);
+}
+
+.mini-page p {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.mini-line,
+.mini-button {
+  display: block;
+  border-radius: 3px;
+}
+
+.mini-line {
+  width: 75%;
+  height: 6px;
+  margin-top: 12px;
+  background: var(--line);
+}
+
+.mini-button {
+  width: 64px;
+  height: 18px;
+  margin-top: 14px;
+  background: var(--accent);
+}
+
+/* Empty card, saved for a future project */
 .card-empty {
-  border-style: dashed;
+  justify-content: center;
+  border: 2px dashed #c3c6cc;
   background: transparent;
   color: var(--soft-text);
+  text-align: center;
+}
+
+.card-empty .card-body {
+  flex: none;
 }
 
 /* CONTACT */
