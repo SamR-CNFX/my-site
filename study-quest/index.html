@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Study Quest: Biology</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='85' font-size='85'>🌿</text></svg>">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -48,9 +48,10 @@
       </button>
       <button id="start-quiz" class="big-button">🎯 Quiz</button>
       <button id="open-bosses" class="big-button">⚔️ Boss Battles</button>
+      <button id="open-trophies" class="plain-button">
+        🏆 Trophy Shelf <span id="trophy-count" class="due-count"></span>
+      </button>
       <button id="open-help" class="plain-button">❓ Help</button>
-      <h3 class="badges-title">My badges</h3>
-      <ul id="badges" class="badges"></ul>
     </section>
 
     <!-- Help -->
@@ -85,6 +86,9 @@
       <h3>Boss Battles</h3>
       <p>Each unit has a boss. You get up to 10 mixed questions, with 20 seconds for each one. Right answers hit the boss. Wrong answers, or running out of time, hit you.</p>
       <p>Land 7 hits to win and unlock that unit's badge. If you get hit 4 times, the boss wins, but you can always try again.</p>
+
+      <h3>Trophy Shelf</h3>
+      <p>You earn badges for your first study, for 3-day and 7-day streaks, for getting every quiz question right, and for each boss you beat. The shelf shows the ones you have and how to get the rest.</p>
 
       <h3>XP and streak</h3>
       <p>Each right answer earns 10 XP, and every 100 XP is a new level. Answer at least one card a day to keep your streak going.</p>
@@ -122,6 +126,14 @@
       <div id="choices" class="choices"></div>
       <p id="feedback" class="feedback" role="status"></p>
       <button id="next-question" hidden>Next</button>
+      <button class="menu-button">Back to menu</button>
+    </section>
+
+    <!-- Trophy shelf. trophies.js fills it in. -->
+    <section id="trophy-screen" class="screen" hidden>
+      <h2>🏆 Trophy Shelf</h2>
+      <p id="trophy-total"></p>
+      <ul id="trophy-shelf" class="trophy-shelf"></ul>
       <button class="menu-button">Back to menu</button>
     </section>
 
@@ -191,15 +203,26 @@
     </section>
   </main>
 
+  <!-- New badge pop-up -->
+  <dialog id="trophy-popup" aria-labelledby="trophy-name">
+    <div id="trophy-confetti" class="confetti" aria-hidden="true"></div>
+    <p class="trophy-label">New badge!</p>
+    <span id="trophy-picture" class="popup-trophy bounce" aria-hidden="true"></span>
+    <h2 id="trophy-name"></h2>
+    <p id="trophy-how"></p>
+    <button id="close-trophy">Awesome!</button>
+  </dialog>
+
   <!-- Level-up pop-up -->
   <dialog id="level-up">
-    <div id="confetti" aria-hidden="true"></div>
+    <div id="confetti" class="confetti" aria-hidden="true"></div>
     <h2 class="bounce">LEVEL UP!</h2>
     <p>You reached level <strong id="new-level"></strong></p>
     <button id="close-level-up">Continue</button>
   </dialog>
 
-  <script src="boss.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="boss.js?v=3"></script>
+  <script src="trophies.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

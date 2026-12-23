@@ -66,23 +66,6 @@ function makeBossButton(unit) {
   return button;
 }
 
-// ---------- Badges ----------
-
-// Shows every badge on the menu. Locked ones are gray.
-function showBadges() {
-  find("badges").replaceChildren(...getUnits().map((unit) => {
-    const boss = getBoss(unit);
-    const isUnlocked = Boolean(progress.badges[unit]);
-    const badge = document.createElement("li");
-    badge.className = isUnlocked ? "badge" : "badge locked";
-    const picture = document.createElement("span");
-    picture.className = "badge-picture";
-    picture.textContent = isUnlocked ? boss.badgePicture : "🔒";
-    badge.append(picture, boss.badge);
-    return badge;
-  }));
-}
-
 // ---------- Making the questions ----------
 
 // There are three kinds of question:
@@ -337,6 +320,9 @@ function endBattle() {
   showMissedCards();
   showScreen("battle-end-screen");
   find("fight-again").focus();
+  if (isNewBadge) {
+    celebrate({ name: boss.badge, picture: boss.badgePicture, how: `You beat ${boss.name}!` });
+  }
 }
 
 // Lists what you got wrong, so you know what to study

@@ -60,15 +60,20 @@ function showScreen(id) {
 
 // Reads saved progress. If there is none, or it's damaged, starts fresh.
 function loadProgress() {
-  const fresh = { xp: 0, streak: 0, lastStudyDate: "", boxes: {}, badges: {} };
+  const fresh = { xp: 0, streak: 0, lastStudyDate: "", boxes: {}, badges: {}, trophies: {} };
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
     const isGood = saved && Number.isFinite(saved.xp) && Number.isFinite(saved.streak);
     if (!isGood) {
       return fresh;
     }
-    // Older saves have no boxes or badges, so add empty lists
-    return { ...saved, boxes: saved.boxes || {}, badges: saved.badges || {} };
+    // Older saves are missing some of these, so add empty lists
+    return {
+      ...saved,
+      boxes: saved.boxes || {},
+      badges: saved.badges || {},     // bosses you've beaten
+      trophies: saved.trophies || {}  // all the other badges
+    };
   } catch {
     return fresh;
   }
@@ -191,14 +196,15 @@ function recordAnswer(isRight) {
   }
   saveProgress();
   updateStatsBar();
+  checkTrophies();
 }
 
 // ---------- Level-up pop-up ----------
 
 // Drops colorful pieces from random spots along the top
-function makeConfetti() {
+function makeConfetti(id) {
   const colors = ["#ffd166", "#7ddf90", "#ff9b8f", "#8fd3ff"];
-  const confetti = find("confetti");
+  const confetti = find(id);
   confetti.replaceChildren(); // clear out the old pieces
   for (let i = 0; i < 40; i++) {
     const piece = document.createElement("span");
@@ -212,7 +218,7 @@ function makeConfetti() {
 
 function showLevelUp(level) {
   find("new-level").textContent = level;
-  makeConfetti();
+  makeConfetti("confetti");
   find("level-up").showModal();
 }
 
@@ -223,8 +229,9 @@ function showMenu() {
   stopBossTimer(); // in case you left in the middle of a boss battle
   updateStatsBar();
   find("due-count").textContent = `${getDueCards().length} due now`;
-  showBadges();
+  updateTrophyCount();
   showScreen("menu-screen");
+  checkTrophies(); // an older save may already have earned some
 }
 
 // ---------- Starting and ending a round ----------
@@ -246,6 +253,9 @@ function showResults() {
   find("results-score").textContent = `You got ${round.score} of ${round.total} right${firstTry}.`;
   find("results-xp").textContent = `You earned ${round.xpEarned} XP.`;
   showScreen("results-screen");
+  if (round.mode === "quiz" && round.score === round.total) {
+    earnTrophy("perfect-quiz");
+  }
 }
 
 function playAgain() {
@@ -422,6 +432,7 @@ function connectButtons() {
   find("play-again").addEventListener("click", playAgain);
   find("close-level-up").addEventListener("click", () => find("level-up").close());
   connectBossButtons();
+  connectTrophyButtons();
   for (const button of document.querySelectorAll(".menu-button")) {
     button.addEventListener("click", showMenu);
   }
