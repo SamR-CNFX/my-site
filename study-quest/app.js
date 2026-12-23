@@ -14,7 +14,7 @@ const LAST_BOX = 4;
 
 // ---------- Things the game remembers while it runs ----------
 
-let cards = [];                // every card from cards.json
+let cards = [];                // every card from cards.json, plus your own
 let progress = loadProgress(); // XP, streak and boxes, saved in the browser
 
 // The round being played right now
@@ -358,13 +358,20 @@ function startQuiz() {
 
 // Builds the answer choices: the right one plus wrong ones from other cards
 function makeChoices(card) {
-  const others = shuffle(cards).filter((other) => other.back !== card.back);
+  // Capitals don't matter, so "Nucleus" can't be a wrong choice for "nucleus"
+  const others = shuffle(cards).filter((other) => simplify(other.back) !== simplify(card.back));
   const sameUnit = others.filter((other) => other.unit === card.unit);
   const otherUnits = others.filter((other) => other.unit !== card.unit);
 
   // Same-unit answers go first because they make better wrong choices.
-  // A Set removes any repeats.
-  const wrongAnswers = [...new Set([...sameUnit, ...otherUnits].map((other) => other.back))];
+  // A Map keeps only one of each answer, so there are no repeats.
+  const different = new Map();
+  for (const other of [...sameUnit, ...otherUnits]) {
+    if (!different.has(simplify(other.back))) {
+      different.set(simplify(other.back), other.back);
+    }
+  }
+  const wrongAnswers = [...different.values()];
   return shuffle([card.back, ...wrongAnswers.slice(0, QUIZ_CHOICES - 1)]);
 }
 
@@ -442,6 +449,7 @@ function connectButtons() {
   connectBossButtons();
   connectTrophyButtons();
   connectFocusButtons();
+  connectMyCardsButtons();
   for (const button of document.querySelectorAll(".menu-button")) {
     button.addEventListener("click", showMenu);
   }
@@ -452,7 +460,7 @@ async function startGame() {
   connectButtons();
   updateStatsBar();
   try {
-    cards = await loadCards();
+    cards = addMyCards(await loadCards());
     showMenu();
   } catch (error) {
     console.error(error);

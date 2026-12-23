@@ -29,6 +29,7 @@ body {
   font-size: 18px;
   line-height: 1.4;
   text-align: center;
+  overflow-wrap: anywhere; /* very long words can't stick out */
 }
 
 a {
@@ -385,6 +386,12 @@ body:has(#battle-screen:not([hidden])) :is(.boxes, .stats, header progress, #xp-
 
 .type-form input {
   flex: 2;
+}
+
+.type-form input,
+.my-cards input,
+.my-cards textarea {
+  width: 100%;
   min-width: 0; /* lets it shrink on small phones */
   padding: 12px 14px;
   border: 2px solid var(--soft-text);
@@ -394,7 +401,9 @@ body:has(#battle-screen:not([hidden])) :is(.boxes, .stats, header progress, #xp-
   font: inherit;
 }
 
-.type-form input:focus-visible {
+.type-form input:focus-visible,
+.my-cards input:focus-visible,
+.my-cards textarea:focus-visible {
   outline: 3px solid var(--main);
 }
 
@@ -450,6 +459,70 @@ body:has(#battle-screen:not([hidden])) :is(.boxes, .stats, header progress, #xp-
     padding: 10px 14px;
     font-size: 16px;
   }
+}
+
+/* ---------- My cards ---------- */
+
+.my-cards textarea {
+  resize: vertical;
+}
+
+.card-lines,
+.my-card-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.card-lines:empty,
+.my-cards p:empty {
+  display: none;
+}
+
+.card-lines li,
+.my-card-list li {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.paste-notes {
+  color: var(--bad);
+}
+
+.my-cards h3 {
+  margin: 14px 0 0;
+}
+
+.my-cards button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.my-card-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.my-card-list strong {
+  display: block;
+}
+
+.my-card-unit {
+  color: var(--soft-text);
+  font-size: 16px;
+}
+
+.my-card-list button {
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border-color: var(--soft-text);
+  font-size: 16px;
 }
 
 /* ---------- Focus timer ---------- */

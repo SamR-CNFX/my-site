@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Study Quest: Biology</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='85' font-size='85'>🌿</text></svg>">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -55,6 +55,7 @@
       </button>
       <button id="start-quiz" class="big-button">🎯 Quiz</button>
       <button id="open-bosses" class="big-button">⚔️ Boss Battles</button>
+      <button id="open-my-cards" class="plain-button">➕ Add My Own Cards</button>
       <button id="open-focus" class="plain-button">⏱️ Focus Timer</button>
       <button id="open-trophies" class="plain-button">
         🏆 Trophy Shelf <span id="trophy-count" class="due-count"></span>
@@ -94,6 +95,9 @@
       <h3>Boss Battles</h3>
       <p>Each unit has a boss. You get up to 10 mixed questions, with 20 seconds for each one. Right answers hit the boss. Wrong answers, or running out of time, hit you.</p>
       <p>Land 7 hits to win and unlock that unit's badge. If you get hit 4 times, the boss wins, but you can always try again.</p>
+
+      <h3>Your own cards</h3>
+      <p>Paste lines like "question - answer" to add many cards at once. They join your flashcards, quiz and boss battles, and a unit with 4 or more cards gets its own boss. Your cards are saved in this browser only, so keep a copy of your list somewhere safe.</p>
 
       <h3>Focus Timer</h3>
       <p>Study for 15 minutes, then take a 5-minute break. Finishing the 15 minutes earns 50 bonus XP. The timer keeps going while you play, and you can pause it. It turns off if you close the tab.</p>
@@ -137,6 +141,29 @@
       <div id="choices" class="choices"></div>
       <p id="feedback" class="feedback" role="status"></p>
       <button id="next-question" hidden>Next</button>
+      <button class="menu-button">Back to menu</button>
+    </section>
+
+    <!-- Add your own cards. mycards.js runs this. -->
+    <section id="my-cards-screen" class="screen my-cards" hidden>
+      <h2>➕ Add My Own Cards</h2>
+      <label for="paste-box">Paste or type one card on each line, like this:<br><strong>question - answer</strong></label>
+      <textarea id="paste-box" rows="7" spellcheck="false" placeholder="What is the capital of France? - Paris
+What is 7 x 8? - 56"></textarea>
+      <label for="unit-name">Unit name (pick one you have, or make a new one)</label>
+      <input id="unit-name" type="text" list="unit-list" maxlength="30" placeholder="My cards" autocomplete="off">
+      <datalist id="unit-list"></datalist>
+      <p id="preview-title">Check that these look right:</p>
+      <ul id="card-preview" class="card-lines"></ul>
+      <p id="paste-notes" class="paste-notes"></p>
+      <ul id="bad-lines" class="card-lines"></ul>
+      <button id="add-cards">Add cards</button>
+      <p id="add-message" role="status"></p>
+
+      <h3 id="my-cards-title"></h3>
+      <p id="my-cards-empty" class="my-card-unit">You haven't added any yet.</p>
+      <ul id="my-card-list" class="my-card-list"></ul>
+      <button id="delete-all-cards" class="plain-button">Delete all my cards</button>
       <button class="menu-button">Back to menu</button>
     </section>
 
@@ -262,9 +289,10 @@
     <button id="close-level-up">Continue</button>
   </dialog>
 
-  <script src="boss.js?v=4"></script>
-  <script src="trophies.js?v=4"></script>
-  <script src="focus.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="boss.js?v=5"></script>
+  <script src="trophies.js?v=5"></script>
+  <script src="focus.js?v=5"></script>
+  <script src="mycards.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

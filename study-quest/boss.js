@@ -7,6 +7,8 @@
 const BOSS_QUESTIONS = 10;
 const BOSS_SECONDS = 20; // time for each question
 const BOSS_HEALTH = 7;   // right answers needed to win
+const BOSS_MIN_CARDS = 4; // a unit needs this many cards to have a boss
+const LONGEST_TYPED = 24; // longer answers are never "type it" questions
 
 // You get just enough health that someone always wins by the last question
 const MY_HEALTH = BOSS_QUESTIONS - BOSS_HEALTH + 1;
@@ -25,13 +27,14 @@ let bossTimer = null; // the clock that ticks during a question, or null
 
 // Finds a unit's boss. A new unit with no boss yet gets a dragon.
 function getBoss(unit) {
-  return BOSSES[unit] ||
+  return (Object.hasOwn(BOSSES, unit) && BOSSES[unit]) ||
     { name: "Quiz Dragon", picture: "🐉", badge: `${capitalize(unit)} Hero`, badgePicture: "🏅" };
 }
 
-// Every unit in cards.json, once each
+// Every unit with enough cards for a boss battle, once each
 function getUnits() {
-  return [...new Set(cards.map((card) => card.unit))];
+  const units = [...new Set(cards.map((card) => card.unit))];
+  return units.filter((unit) => cards.filter((card) => card.unit === unit).length >= BOSS_MIN_CARDS);
 }
 
 // ---------- Choosing a boss ----------
@@ -75,7 +78,7 @@ function makeBossButton(unit) {
 const KINDS = ["choose", "flip", "type"];
 
 // Makes 10 mixed questions. A small unit has to use some cards twice,
-// but the same card is always asked in a different way.
+// but in a different way each time. (Long answers are never "type" questions.)
 function makeBossQuestions(unit) {
   const unitCards = shuffle(cards.filter((card) => card.unit === unit));
   const kinds = shuffle(KINDS);
@@ -83,7 +86,10 @@ function makeBossQuestions(unit) {
   for (let i = 0; i < BOSS_QUESTIONS; i++) {
     const place = i % unitCards.length;
     const timesAround = Math.floor(i / unitCards.length);
-    questions.push({ card: unitCards[place], kind: kinds[(place + timesAround) % kinds.length] });
+    const card = unitCards[place];
+    const kind = kinds[(place + timesAround) % kinds.length];
+    const isTooLong = kind === "type" && card.back.length > LONGEST_TYPED;
+    questions.push({ card: card, kind: isTooLong ? "choose" : kind });
   }
   return questions;
 }
@@ -171,7 +177,7 @@ function makeBossChoice(text, isRight) {
 // "type" questions give you the first letter as a hint
 function showTypeQuestion(card) {
   find("boss-question").textContent = card.front;
-  find("type-hint").textContent = `Hint: it starts with "${card.back[0].toUpperCase()}"`;
+  find("type-hint").textContent = `Hint: it starts with "${[...card.back][0].toUpperCase()}"`;
   find("typed-answer").value = "";
   find("typed-answer").disabled = false;
   find("type-submit").disabled = false;
@@ -189,8 +195,12 @@ function submitTypedAnswer(event) {
 
 // Small spelling mistakes are OK in long words: this is biology, not a spelling test
 function isCloseEnough(typed, answer) {
-  const clean = (text) => text.toLowerCase().replace(/^(the|a|an) /, "").replace(/[^a-z0-9]/g, "");
+  // Keeps only letters and numbers, in any language
+  const clean = (text) => text.toLowerCase().replace(/^(the|a|an) /, "").replace(/[^\p{L}\p{M}\p{N}]/gu, "");
   const right = clean(answer);
+  if (right === "" || /\d/.test(right)) {
+    return simplify(typed) === simplify(answer); // numbers and symbols must be exact
+  }
   const allowed = right.length >= 10 ? 2 : right.length >= 5 ? 1 : 0;
   return countTypos(clean(typed), right) <= allowed;
 }

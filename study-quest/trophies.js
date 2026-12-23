@@ -30,7 +30,9 @@ const TROPHIES = [
 // Turns each unit's boss into a badge too. boss.js saves these in
 // progress.badges, using the unit's name.
 function getBossTrophies() {
-  return getUnits().map((unit) => {
+  // Badges you've won stay on the shelf, even if you delete that unit's cards
+  const units = new Set([...getUnits(), ...Object.keys(progress.badges)]);
+  return [...units].map((unit) => {
     const boss = getBoss(unit);
     return {
       name: boss.badge,
