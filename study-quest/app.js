@@ -91,11 +91,16 @@ function getLevel(xp) {
   return Math.floor(xp / XP_PER_LEVEL) + 1;
 }
 
-// Gives XP for one right answer, and celebrates if that's a new level
+// Gives XP for one right answer
 function addXp() {
-  const oldLevel = getLevel(progress.xp);
-  progress.xp += XP_PER_RIGHT_ANSWER;
   round.xpEarned += XP_PER_RIGHT_ANSWER;
+  addToXp(XP_PER_RIGHT_ANSWER);
+}
+
+// Adds any amount of XP, and celebrates if that's a new level
+function addToXp(amount) {
+  const oldLevel = getLevel(progress.xp);
+  progress.xp += amount;
 
   const newLevel = getLevel(progress.xp);
   if (newLevel > oldLevel) {
@@ -217,9 +222,11 @@ function makeConfetti(id) {
 }
 
 function showLevelUp(level) {
-  find("new-level").textContent = level;
-  makeConfetti("confetti");
-  find("level-up").showModal();
+  queuePopup(() => {
+    find("new-level").textContent = level;
+    makeConfetti("confetti");
+    find("level-up").showModal();
+  });
 }
 
 // ---------- Menu ----------
@@ -232,6 +239,7 @@ function showMenu() {
   updateTrophyCount();
   showScreen("menu-screen");
   checkTrophies(); // an older save may already have earned some
+  showNextPopup();
 }
 
 // ---------- Starting and ending a round ----------
@@ -433,6 +441,7 @@ function connectButtons() {
   find("close-level-up").addEventListener("click", () => find("level-up").close());
   connectBossButtons();
   connectTrophyButtons();
+  connectFocusButtons();
   for (const button of document.querySelectorAll(".menu-button")) {
     button.addEventListener("click", showMenu);
   }

@@ -69,27 +69,35 @@ function earnTrophy(id) {
   celebrate(TROPHIES.find((trophy) => trophy.id === id));
 }
 
-// ---------- The celebration ----------
+// ---------- Pop-ups and celebrations ----------
 
-let waiting = []; // badges that haven't had their celebration yet
+let waiting = []; // pop-ups that haven't been shown yet
 
-function celebrate(trophy) {
-  waiting.push(trophy);
-  showNextCelebration();
+// Every pop-up in the game goes through here, so they take turns.
+// "show" is a function that opens the pop-up.
+function queuePopup(show) {
+  waiting.push(show);
+  showNextPopup();
 }
 
-// Shows one pop-up at a time. If you level up and earn a badge together,
-// the badge waits until the level-up pop-up is closed.
-function showNextCelebration() {
-  if (waiting.length === 0 || document.querySelector("dialog[open]")) {
+// Shows the next pop-up, unless one is already open or a boss's clock is
+// ticking. It would be unfair to cover up the question!
+function showNextPopup() {
+  if (waiting.length === 0 || document.querySelector("dialog[open]") || bossTimer !== null) {
     return;
   }
-  const trophy = waiting.shift();
-  find("trophy-picture").textContent = trophy.picture;
-  find("trophy-name").textContent = trophy.name;
-  find("trophy-how").textContent = trophy.how;
-  makeConfetti("trophy-confetti");
-  find("trophy-popup").showModal();
+  const show = waiting.shift();
+  show();
+}
+
+function celebrate(trophy) {
+  queuePopup(() => {
+    find("trophy-picture").textContent = trophy.picture;
+    find("trophy-name").textContent = trophy.name;
+    find("trophy-how").textContent = trophy.how;
+    makeConfetti("trophy-confetti");
+    find("trophy-popup").showModal();
+  });
 }
 
 // ---------- The shelf ----------
@@ -142,8 +150,8 @@ function updateTrophyCount() {
 function connectTrophyButtons() {
   find("open-trophies").addEventListener("click", showTrophyShelf);
   find("close-trophy").addEventListener("click", () => find("trophy-popup").close());
-  // When any pop-up closes, show the next celebration if there is one
+  // When any pop-up closes, show the next one if there is one
   for (const popup of document.querySelectorAll("dialog")) {
-    popup.addEventListener("close", showNextCelebration);
+    popup.addEventListener("close", showNextPopup);
   }
 }

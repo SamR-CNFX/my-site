@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Study Quest: Biology</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='85' font-size='85'>🌿</text></svg>">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -25,6 +25,13 @@
       <span>Box 2 <strong id="box-2">0</strong></span>
       <span>Box 3 <strong id="box-3">0</strong></span>
       <span>Box 4 <strong id="box-4">0</strong></span>
+    </div>
+
+    <!-- The focus timer, while it's running. focus.js updates it. -->
+    <div id="focus-bar" class="focus-bar" hidden>
+      <span id="focus-bar-label"></span>
+      <strong id="focus-bar-clock"></strong>
+      <button id="focus-bar-pause">Pause</button>
     </div>
   </header>
 
@@ -48,6 +55,7 @@
       </button>
       <button id="start-quiz" class="big-button">🎯 Quiz</button>
       <button id="open-bosses" class="big-button">⚔️ Boss Battles</button>
+      <button id="open-focus" class="plain-button">⏱️ Focus Timer</button>
       <button id="open-trophies" class="plain-button">
         🏆 Trophy Shelf <span id="trophy-count" class="due-count"></span>
       </button>
@@ -86,6 +94,9 @@
       <h3>Boss Battles</h3>
       <p>Each unit has a boss. You get up to 10 mixed questions, with 20 seconds for each one. Right answers hit the boss. Wrong answers, or running out of time, hit you.</p>
       <p>Land 7 hits to win and unlock that unit's badge. If you get hit 4 times, the boss wins, but you can always try again.</p>
+
+      <h3>Focus Timer</h3>
+      <p>Study for 15 minutes, then take a 5-minute break. Finishing the 15 minutes earns 50 bonus XP. The timer keeps going while you play, and you can pause it. It turns off if you close the tab.</p>
 
       <h3>Trophy Shelf</h3>
       <p>You earn badges for your first study, for 3-day and 7-day streaks, for getting every quiz question right, and for each boss you beat. The shelf shows the ones you have and how to get the rest.</p>
@@ -126,6 +137,24 @@
       <div id="choices" class="choices"></div>
       <p id="feedback" class="feedback" role="status"></p>
       <button id="next-question" hidden>Next</button>
+      <button class="menu-button">Back to menu</button>
+    </section>
+
+    <!-- Focus timer -->
+    <section id="focus-screen" class="screen" hidden>
+      <h2>⏱️ Focus Timer</h2>
+      <p id="focus-about"></p>
+      <div class="focus-panel">
+        <p id="focus-label"></p>
+        <p id="focus-clock" class="focus-clock"></p>
+        <progress id="focus-progress" aria-label="Time left"></progress>
+      </div>
+      <button id="focus-start" class="big-button">Start</button>
+      <div id="focus-controls" class="button-row" hidden>
+        <button id="focus-pause">Pause</button>
+        <button id="focus-stop" class="plain-button">Stop</button>
+      </div>
+      <p class="focus-tip">The timer keeps going while you study, so pick a quest from the menu.</p>
       <button class="menu-button">Back to menu</button>
     </section>
 
@@ -203,6 +232,18 @@
     </section>
   </main>
 
+  <!-- Focus timer pop-up, for the end of a session or a break -->
+  <dialog id="focus-popup" aria-labelledby="focus-title">
+    <div id="focus-confetti" class="confetti" aria-hidden="true"></div>
+    <span id="focus-picture" class="popup-trophy bounce" aria-hidden="true"></span>
+    <h2 id="focus-title"></h2>
+    <p id="focus-message"></p>
+    <div class="popup-buttons">
+      <button id="focus-next"></button>
+      <button id="focus-later" class="menu-button">Not now</button>
+    </div>
+  </dialog>
+
   <!-- New badge pop-up -->
   <dialog id="trophy-popup" aria-labelledby="trophy-name">
     <div id="trophy-confetti" class="confetti" aria-hidden="true"></div>
@@ -221,8 +262,9 @@
     <button id="close-level-up">Continue</button>
   </dialog>
 
-  <script src="boss.js?v=3"></script>
-  <script src="trophies.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="boss.js?v=4"></script>
+  <script src="trophies.js?v=4"></script>
+  <script src="focus.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

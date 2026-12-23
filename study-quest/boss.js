@@ -21,7 +21,7 @@ const BOSSES = {
 // ---------- Things the battle remembers ----------
 
 let battle = null;    // the battle being played, or null
-let bossTimer = null; // the clock that ticks during a question
+let bossTimer = null; // the clock that ticks during a question, or null
 
 // Finds a unit's boss. A new unit with no boss yet gets a dragon.
 function getBoss(unit) {
@@ -232,6 +232,7 @@ function startBossTimer() {
 
 function stopBossTimer() {
   clearInterval(bossTimer);
+  bossTimer = null;
 }
 
 // ---------- Answering ----------
@@ -265,6 +266,7 @@ function answerBoss(isRight, isTimeUp = false) {
   find("next-boss-question").hidden = false;
   find("next-boss-question").focus(); // so you can just press Enter
   recordAnswer(isRight); // XP, streak and saving
+  showNextPopup(); // anything that waited for the clock to stop
 }
 
 // Stops more answers, and shows which one was right
