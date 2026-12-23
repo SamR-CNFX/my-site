@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Study Quest: Biology</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='85' font-size='85'>🌿</text></svg>">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
@@ -55,6 +55,7 @@
       </button>
       <button id="start-quiz" class="big-button">🎯 Quiz</button>
       <button id="open-bosses" class="big-button">⚔️ Boss Battles</button>
+      <button id="open-pet" class="plain-button">🐶 My Dog</button>
       <button id="open-my-cards" class="plain-button">➕ Add My Own Cards</button>
       <button id="open-focus" class="plain-button">⏱️ Focus Timer</button>
       <button id="open-trophies" class="plain-button">
@@ -95,6 +96,9 @@
       <h3>Boss Battles</h3>
       <p>Each unit has a boss. You get up to 10 mixed questions, with 20 seconds for each one. Right answers hit the boss. Wrong answers, or running out of time, hit you.</p>
       <p>Land 7 hits to win and unlock that unit's badge. If you get hit 4 times, the boss wins, but you can always try again.</p>
+
+      <h3>Your dog</h3>
+      <p>Your dog starts out sleepy. Every right answer, in any game, makes it bigger and more playful, so it walks around and barks more. Wrong answers never hurt it. Click it for a pat, or open My Dog to give it a name.</p>
 
       <h3>Your own cards</h3>
       <p>Paste lines like "question - answer" to add many cards at once. They join your flashcards, quiz and boss battles, and a unit with 4 or more cards gets its own boss. Your cards are saved in this browser only, so keep a copy of your list somewhere safe.</p>
@@ -141,6 +145,28 @@
       <div id="choices" class="choices"></div>
       <p id="feedback" class="feedback" role="status"></p>
       <button id="next-question" hidden>Next</button>
+      <button class="menu-button">Back to menu</button>
+    </section>
+
+    <!-- My Dog. pet.js runs this. -->
+    <section id="pet-screen" class="screen" hidden>
+      <h2>🐶 My Dog</h2>
+      <div class="focus-panel">
+        <p id="pet-stage"></p>
+        <progress id="pet-progress" class="pet-progress" aria-label="Progress to the next stage"></progress>
+        <p id="pet-next"></p>
+      </div>
+      <form id="pet-form" class="type-form" autocomplete="off">
+        <label for="pet-name">What's your dog's name?</label>
+        <div class="button-row">
+          <input id="pet-name" type="text" maxlength="14" placeholder="Name your dog">
+          <button>Save</button>
+        </div>
+      </form>
+      <p id="pet-message" role="status"></p>
+      <button id="pat-dog"></button>
+      <button id="pet-sound" class="plain-button"></button>
+      <p class="focus-tip">Every right answer makes your dog bigger, brighter and more playful.</p>
       <button class="menu-button">Back to menu</button>
     </section>
 
@@ -259,6 +285,45 @@ What is 7 x 8? - 56"></textarea>
     </section>
   </main>
 
+  <!-- The dog. pet.js moves it, and style.css moves its legs, tail and head. -->
+  <div class="yard" aria-hidden="true">
+    <div id="dog" class="dog">
+      <span id="dog-bubble" class="dog-bubble" hidden></span>
+      <span class="dog-sleep">💤</span>
+      <span id="dog-name" class="dog-name"></span>
+      <svg id="dog-picture" viewBox="0 0 130 100">
+        <g id="dog-moves">
+          <g class="dog-far">
+            <rect class="leg leg-b" x="39" y="62" width="11" height="33" rx="5.5"/>
+            <rect class="leg leg-a" x="78" y="62" width="11" height="33" rx="5.5"/>
+          </g>
+          <g class="dog-body">
+            <path class="tail" d="M31 52C19 48 13 38 15 25" fill="none" stroke="#c98a45" stroke-width="9" stroke-linecap="round"/>
+            <path d="M27 57C27 42 43 41 60 43C76 43 93 39 96 55C98 71 88 77 73 76C62 74 53 78 42 77C31 77 27 69 27 57z" fill="#d99a52"/>
+            <path d="M44 76C54 77 62 73 73 75C82 76 90 73 94 67C84 69 60 68 44 76z" fill="#f7dfb8"/>
+            <path d="M40 45C48 41 62 42 68 45C66 55 46 57 40 45z" fill="#b87333"/>
+            <g class="head">
+              <path d="M78 34C78 19 91 13 102 16C112 18 115 26 116 32C124 33 127 39 124 44C120 51 108 53 98 52C86 52 78 46 78 34z" fill="#d99a52"/>
+              <path d="M101 38C108 33 121 32 124 38C126 46 116 51 104 50C97 48 97 42 101 38z" fill="#f7dfb8"/>
+              <path class="tongue" d="M108 48C107 58 117 59 116 47z" fill="#f2788a"/>
+              <path d="M105 47C111 50 118 49 122 45" fill="none" stroke="#5b3517" stroke-width="2" stroke-linecap="round"/>
+              <ellipse cx="122" cy="36" rx="5" ry="4" fill="#2a1a10"/>
+              <g class="eye-open"><circle cx="104" cy="29" r="4" fill="#2a1a10"/><circle cx="105.5" cy="27.5" r="1.4" fill="#fff"/></g>
+              <path class="eye-closed" d="M100 29Q104 33 108 29" fill="none" stroke="#2a1a10" stroke-width="2.2" stroke-linecap="round"/>
+              <path class="ear" d="M89 17C79 17 74 29 77 42C80 49 88 46 90 38C92 31 95 22 89 17z" fill="#a8642b"/>
+            </g>
+            <path class="collar" d="M81 46C84 53 90 56 97 55" fill="none" stroke="#e0364a" stroke-width="5" stroke-linecap="round"/>
+            <circle class="medal" cx="93" cy="61" r="5" fill="#ffd166" stroke="#b8860b" stroke-width="1.5"/>
+          </g>
+          <g class="dog-near">
+            <rect class="leg leg-a" x="32" y="62" width="12" height="34" rx="6"/>
+            <rect class="leg leg-b" x="84" y="62" width="12" height="34" rx="6"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+
   <!-- Focus timer pop-up, for the end of a session or a break -->
   <dialog id="focus-popup" aria-labelledby="focus-title">
     <div id="focus-confetti" class="confetti" aria-hidden="true"></div>
@@ -274,7 +339,7 @@ What is 7 x 8? - 56"></textarea>
   <!-- New badge pop-up -->
   <dialog id="trophy-popup" aria-labelledby="trophy-name">
     <div id="trophy-confetti" class="confetti" aria-hidden="true"></div>
-    <p class="trophy-label">New badge!</p>
+    <p id="trophy-label" class="trophy-label"></p>
     <span id="trophy-picture" class="popup-trophy bounce" aria-hidden="true"></span>
     <h2 id="trophy-name"></h2>
     <p id="trophy-how"></p>
@@ -289,10 +354,11 @@ What is 7 x 8? - 56"></textarea>
     <button id="close-level-up">Continue</button>
   </dialog>
 
-  <script src="boss.js?v=5"></script>
-  <script src="trophies.js?v=5"></script>
-  <script src="focus.js?v=5"></script>
-  <script src="mycards.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="boss.js?v=6"></script>
+  <script src="trophies.js?v=6"></script>
+  <script src="focus.js?v=6"></script>
+  <script src="mycards.js?v=6"></script>
+  <script src="pet.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

@@ -94,6 +94,7 @@ function showNextPopup() {
 
 function celebrate(trophy) {
   queuePopup(() => {
+    find("trophy-label").textContent = trophy.label || "New badge!";
     find("trophy-picture").textContent = trophy.picture;
     find("trophy-name").textContent = trophy.name;
     find("trophy-how").textContent = trophy.how;

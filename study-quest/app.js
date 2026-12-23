@@ -60,7 +60,7 @@ function showScreen(id) {
 
 // Reads saved progress. If there is none, or it's damaged, starts fresh.
 function loadProgress() {
-  const fresh = { xp: 0, streak: 0, lastStudyDate: "", boxes: {}, badges: {}, trophies: {} };
+  const fresh = { xp: 0, streak: 0, lastStudyDate: "", boxes: {}, badges: {}, trophies: {}, pet: makePet(null, 0) };
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
     const isGood = saved && Number.isFinite(saved.xp) && Number.isFinite(saved.streak);
@@ -72,7 +72,8 @@ function loadProgress() {
       ...saved,
       boxes: saved.boxes || {},
       badges: saved.badges || {},     // bosses you've beaten
-      trophies: saved.trophies || {}  // all the other badges
+      trophies: saved.trophies || {}, // all the other badges
+      pet: makePet(saved.pet, saved.xp)
     };
   } catch {
     return fresh;
@@ -199,6 +200,7 @@ function recordAnswer(isRight) {
   if (isRight) {
     addXp();
   }
+  petSawAnswer(isRight);
   saveProgress();
   updateStatsBar();
   checkTrophies();
@@ -450,6 +452,7 @@ function connectButtons() {
   connectTrophyButtons();
   connectFocusButtons();
   connectMyCardsButtons();
+  connectPet();
   for (const button of document.querySelectorAll(".menu-button")) {
     button.addEventListener("click", showMenu);
   }

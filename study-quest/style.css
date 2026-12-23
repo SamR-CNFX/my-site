@@ -22,7 +22,7 @@
 body {
   margin: 0 auto;
   max-width: 600px;
-  padding: 20px;
+  padding: 20px 20px 140px; /* leaves room for the dog */
   background: var(--background);
   color: var(--text);
   font-family: "Trebuchet MS", Verdana, sans-serif;
@@ -461,6 +461,145 @@ body:has(#battle-screen:not([hidden])) :is(.boxes, .stats, header progress, #xp-
   }
 }
 
+/* ---------- The dog ---------- */
+
+/* The yard is the strip along the bottom. Clicks go straight through it. */
+.yard {
+  position: fixed;
+  z-index: 1;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 0;
+  pointer-events: none;
+}
+
+/* During questions the dog walks behind the answers, so it never covers them */
+body:has(:is(#battle-screen, #quiz-screen, #flashcards-screen):not([hidden])) .yard {
+  z-index: -1;
+}
+
+/* pet.js sets --size, --head, --color, --step and --wag */
+.dog {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  width: calc(130px * var(--size));
+  line-height: 1;
+}
+
+#dog-picture {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  filter: saturate(var(--color));
+}
+
+.dog-name,
+.dog-bubble,
+.dog-sleep {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.dog-name {
+  margin-bottom: 2px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.55);
+  font-size: 14px;
+}
+
+.dog-bubble {
+  margin-bottom: 28px;
+  padding: 7px 12px;
+  border-radius: 14px;
+  background: var(--text);
+  color: var(--dark-text);
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.dog-sleep {
+  display: none;
+  margin-bottom: 28px;
+  font-size: 20px;
+}
+
+/* Turning and swinging happen around these points in the drawing */
+.leg { transform-box: fill-box; transform-origin: 50% 10%; }
+.tail { transform-origin: 31px 52px; }
+.head { transform-origin: 90px 48px; transform: scale(var(--head)); }
+.ear { transform-origin: 88px 19px; }
+.dog-near .leg { fill: #d99a52; }
+.dog-far .leg { fill: #b27a3c; }
+.eye-closed,
+.medal { display: none; }
+
+/* The two oldest stages wear a gold medal */
+[data-stage="3"] .medal,
+[data-stage="4"] .medal { display: inline; }
+
+.tail { animation: wag var(--wag) ease-in-out infinite alternate; }
+
+[data-action="walk"] .leg-a { animation: step var(--step) ease-in-out infinite alternate; }
+[data-action="walk"] .leg-b { animation: step var(--step) ease-in-out infinite alternate-reverse; }
+[data-action="walk"] .dog-body { animation: bob var(--step) ease-in-out infinite alternate; }
+[data-action="walk"] .ear { animation: flap var(--step) ease-in-out infinite alternate; }
+
+/* Asleep: lying down with its eyes closed */
+[data-action="sleep"] .dog-body { transform: translateY(18px); }
+[data-action="sleep"] .leg { transform: translateY(18px) scaleY(0.4); }
+[data-action="sleep"] .head { transform: translateY(8px) rotate(10deg) scale(var(--head)); }
+[data-action="sleep"] .tail { animation: none; transform: rotate(-60deg); }
+[data-action="sleep"] .eye-open,
+[data-action="sleep"] .tongue { display: none; }
+[data-action="sleep"] .eye-closed { display: inline; }
+[data-action="sleep"] .dog-sleep { display: block; }
+.dog-bubble:not([hidden]) ~ .dog-sleep { display: none; }
+
+/* Short moves. pet.js adds these classes for a moment. */
+.jump { animation: dog-jump 0.6s ease-out; }
+.bark .head { animation: dog-bark 0.4s ease-out; }
+.sad .head { animation: dog-sad 1.4s ease-in-out; }
+
+@keyframes wag {
+  from { transform: rotate(-16deg); }
+  to { transform: rotate(22deg); }
+}
+
+@keyframes step {
+  from { transform: rotate(-26deg); }
+  to { transform: rotate(26deg); }
+}
+
+@keyframes bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-3px); }
+}
+
+@keyframes flap {
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(9deg); }
+}
+
+@keyframes dog-jump {
+  35% { transform: translateY(-34px) rotate(-7deg); }
+  70% { transform: translateY(0); }
+  84% { transform: translateY(-8px); }
+}
+
+@keyframes dog-bark {
+  40% { transform: rotate(-16deg) scale(var(--head)); }
+}
+
+@keyframes dog-sad {
+  25%, 70% { transform: translateY(5px) rotate(15deg) scale(var(--head)); }
+}
+
 /* ---------- My cards ---------- */
 
 .my-cards textarea {
@@ -715,6 +854,10 @@ dialog h2 {
 
 /* Some people set their computer to show less movement. Respect that. */
 @media (prefers-reduced-motion: reduce) {
+  .dog * {
+    animation: none !important;
+  }
+
   .flipping,
   .hit,
   .bounce {
