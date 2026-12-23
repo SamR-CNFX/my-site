@@ -11,8 +11,17 @@
   --accent: #1850b4;
   --button: #1f5fd0;
   --button-hover: #174aa5;
-  --dashes: #c3c6cc;
-  --highlight: #e3ecfb; /* behind the tab you're on */
+  --highlight: rgb(255 255 255 / 0.75); /* behind the tab you're on */
+
+  /* Glass: see-through white, with bright edges where the light hits it */
+  --glass: rgb(255 255 255 / 0.46);
+  --glass-menu: rgb(255 255 255 / 0.78); /* thicker, because the page slides under it */
+  --glass-edge: rgb(255 255 255 / 0.85);
+  --glass-shine: rgb(255 255 255 / 0.95);
+  --glass-shadow: rgb(50 70 120 / 0.16);
+  --glass-line: rgb(40 60 110 / 0.14); /* between rows */
+  --heading: linear-gradient(170deg, #14171f 25%, #56627c 52%, #1d222e 78%);
+  --name: linear-gradient(170deg, #0a3f9e 20%, #3f8cf5 52%, #1450b8 80%);
   --site-picture: #dce7fa;
   --sky-top: #dbe9fb; /* the background: a soft sunrise */
   --sky-bottom: #ffe9d6;
@@ -26,13 +35,21 @@
   --background: #17191d;
   --card: #212429;
   --text: #e9eaed;
-  --soft-text: #a9adb6;
+  --soft-text: #b9bec9;
   --line: #383c44;
   --accent: #8ab4ff;
   --button: #2f6bdb;
   --button-hover: #245abf;
-  --dashes: #525761;
-  --highlight: #263654;
+  --highlight: rgb(255 255 255 / 0.12);
+
+  --glass: rgb(30 35 56 / 0.7);
+  --glass-menu: rgb(26 30 48 / 0.84);
+  --glass-edge: rgb(255 255 255 / 0.2);
+  --glass-shine: rgb(255 255 255 / 0.4);
+  --glass-shadow: rgb(0 0 0 / 0.35);
+  --glass-line: rgb(255 255 255 / 0.14);
+  --heading: linear-gradient(170deg, #ffffff 25%, #9fb0d4 52%, #f2f5ff 78%);
+  --name: linear-gradient(170deg, #cfe2ff 20%, #5f9dff 52%, #b4d0ff 80%);
   --site-picture: #2b3a57;
   --sky-top: #0b1020; /* the background: a night sky */
   --sky-bottom: #1a1c36;
@@ -47,14 +64,16 @@
 html {
   scroll-behavior: smooth;
   /* Leaves room for the menu bar when jumping to a section */
-  scroll-padding-top: 64px;
+  scroll-padding-top: 62px;
 }
 
 body {
   margin: 0;
   background: var(--background);
   color: var(--text);
-  font-family: system-ui, "Segoe UI", Arial, sans-serif;
+  /* Apple's own font on Apple devices, and the closest match everywhere else */
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
   font-size: 18px;
   line-height: 1.6;
 }
@@ -103,19 +122,45 @@ body::before {
   padding-inline: 24px;
 }
 
-/* MENU BAR: "sticky" keeps it at the top as you scroll */
+/* GLASS: anything with this class looks like a piece of glass.
+   "backdrop-filter" blurs whatever is behind it, and the shadows add a bright
+   rim at the top, a softer one at the bottom, and a shadow underneath. */
+.glass {
+  border: 1px solid var(--glass-edge);
+  border-radius: 28px;
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.16), transparent 38%, transparent 72%, rgb(255 255 255 / 0.07)),
+    var(--glass);
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  backdrop-filter: blur(18px) saturate(1.7);
+  box-shadow:
+    inset 0 1.5px 1px -0.5px var(--glass-shine),
+    inset 0 -1px 1px -0.5px var(--glass-edge),
+    0 10px 34px var(--glass-shadow);
+}
+
+/* MENU BAR: a glass capsule that floats at the top as you scroll */
 .site-header {
   position: sticky;
+  z-index: 5; /* in front of the glass cards */
   top: 0;
-  background: var(--background);
-  border-bottom: 1px solid var(--line);
+  padding: 12px 12px 0;
+  pointer-events: none; /* clicks beside the capsule go to the page */
 }
 
 .nav {
   display: flex;
   align-items: center;
-  gap: 20px;
-  min-height: 64px;
+  gap: 12px;
+  max-width: 976px;
+  min-height: 60px;
+  margin-inline: auto;
+  padding: 0 8px 0 26px;
+  border-radius: 999px;
+  --glass: var(--glass-menu);
+  -webkit-backdrop-filter: blur(26px) saturate(1.5);
+  backdrop-filter: blur(26px) saturate(1.5);
+  pointer-events: auto;
 }
 
 .logo {
@@ -136,8 +181,8 @@ body::before {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
-  border-radius: 8px;
+  padding: 9px 16px;
+  border-radius: 999px;
   color: var(--soft-text);
   font-size: 16px;
   text-decoration: none;
@@ -166,9 +211,9 @@ body::before {
   top: 0;
   bottom: 0;
   left: 0;
-  border-radius: 8px;
+  border-radius: 999px;
   background: var(--highlight);
-  box-shadow: inset 0 -2px var(--accent);
+  box-shadow: inset 0 1px 1px var(--glass-shine), 0 2px 8px var(--glass-shadow);
   opacity: 0;
   transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.35s, opacity 0.2s;
 }
@@ -191,11 +236,17 @@ body::before {
   width: 44px; /* 44px is a good size for a thumb */
   height: 44px;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: transparent;
+  border: 1px solid var(--glass-edge);
+  border-radius: 50%;
+  background: var(--highlight);
+  box-shadow: inset 0 1px 1px var(--glass-shine);
   color: var(--text);
   cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.theme-toggle:active {
+  transform: scale(0.9);
 }
 
 /* Only for a mouse, so the button doesn't stay blue after a tap */
@@ -210,15 +261,12 @@ body::before {
   }
 
   .button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgb(20 70 170 / 0.35);
+    transform: scale(1.04);
   }
 
   /* Project cards lift up a little. The empty one stays still. */
   .card:not(.card-empty):hover {
-    border-color: var(--accent);
-    transform: translateY(-4px);
-    box-shadow: 0 12px 28px rgb(10 20 50 / 0.2);
+    transform: translateY(-4px) scale(1.01);
   }
 }
 
@@ -273,8 +321,8 @@ body::before {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: calc(100vh - 65px);
-  min-height: calc(100svh - 65px); /* "svh" fits phone screens better */
+  min-height: calc(100vh - 72px);
+  min-height: calc(100svh - 72px); /* "svh" fits phone screens better */
   padding-block: 48px;
   text-align: center;
 }
@@ -306,9 +354,21 @@ body::before {
   animation: none;
 }
 
+/* Glassy headings: the letters are filled with a color that shines in the
+   middle, like light passing through them */
+.intro h1 span,
+.section h2 {
+  padding-bottom: 0.08em; /* room for tails, like on the letter j */
+  background: var(--heading);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 /* Your name is blue and slides in a moment after "Hi, I'm" */
-.intro-name {
-  color: var(--accent);
+.intro h1 .intro-name {
+  padding-right: 0.04em;
+  background-image: var(--name);
   animation-delay: 0.25s;
 }
 
@@ -348,19 +408,26 @@ body::before {
   }
 }
 
+/* Buttons are blue glass */
 .button {
   display: inline-block;
-  padding: 12px 24px;
-  border-radius: 6px;
+  padding: 12px 26px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: 999px;
   background: var(--button);
+  background-image: linear-gradient(rgb(255 255 255 / 0.1), transparent 55%);
+  box-shadow:
+    inset 0 1.5px 1px -0.5px rgb(255 255 255 / 0.75),
+    inset 0 -6px 12px -6px rgb(120 190 255 / 0.6),
+    0 6px 18px rgb(20 70 170 / 0.28);
   color: #ffffff;
   font-weight: 600;
   text-decoration: none;
-  transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+  transition: background-color 0.2s, transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
 .button:hover {
-  background: var(--button-hover);
+  background-color: var(--button-hover);
 }
 
 .button:active {
@@ -382,14 +449,16 @@ body::before {
 }
 
 .section h2 {
+  width: fit-content; /* so the shine is on the words, not the empty space */
   margin: 0 0 24px;
   font-size: 34px;
   letter-spacing: -0.02em;
 }
 
 .about-text {
-  max-width: 620px;
+  max-width: 660px;
   margin: 0;
+  padding: 24px 28px;
 }
 
 /* PROJECT CARDS: three side by side */
@@ -402,18 +471,15 @@ body::before {
 .card {
   display: flex;
   flex-direction: column;
-  overflow: hidden; /* keeps the picture inside the rounded corners */
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--card);
-  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+  padding: 10px; /* a glass frame around the picture */
+  transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
 .card-body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  padding: 24px;
+  padding: 20px 16px 16px;
 }
 
 .card h3 {
@@ -436,8 +502,10 @@ body::before {
 
 /* The picture area at the top of a card */
 .card-picture {
+  flex-shrink: 0;
+  overflow: hidden; /* keeps the drawing inside the rounded corners */
   height: 170px;
-  border-bottom: 1px solid var(--line);
+  border-radius: 19px; /* fits neatly inside the card's 28px corners */
 }
 
 /* Game picture: looks like the terminal the game runs in */
@@ -467,20 +535,21 @@ body::before {
   width: 8px;
   height: 16px;
   margin-left: 6px;
+  border-radius: 3px;
   background: #c9d1dc;
   vertical-align: text-bottom;
 }
 
 /* Website picture: a tiny version of this page */
 .picture-site {
-  padding: 28px 28px 0;
+  padding: 22px 28px;
   background: var(--site-picture);
 }
 
 .mini-page {
   height: 100%;
-  padding: 24px 20px;
-  border-radius: 6px 6px 0 0;
+  padding: 20px;
+  border-radius: 18px;
   background: var(--background);
 }
 
@@ -493,7 +562,7 @@ body::before {
 .mini-line,
 .mini-button {
   display: block;
-  border-radius: 3px;
+  border-radius: 999px;
 }
 
 .mini-line {
@@ -528,8 +597,6 @@ body::before {
 .card-empty {
   grid-column: span 2;
   justify-content: center;
-  border: 2px dashed var(--dashes);
-  background: var(--background);
   color: var(--soft-text);
   text-align: center;
 }
@@ -539,24 +606,37 @@ body::before {
 }
 
 /* CONTACT */
+/* One glass panel with a thin line between the rows, like iPhone Settings */
 .contact-list {
-  margin: 0;
-  padding: 0;
+  max-width: 660px;
+  margin: 20px 0 0;
+  padding: 4px 28px;
   list-style: none;
 }
 
 .contact-list li {
-  margin-top: 8px;
+  padding-block: 14px;
   color: var(--soft-text);
+}
+
+.contact-list li + li {
+  border-top: 1px solid var(--glass-line);
 }
 
 /* FOOTER */
 .site-footer {
   margin-top: 48px;
-  padding-block: 24px;
-  border-top: 1px solid var(--line);
+  padding: 0 12px 24px;
+  text-align: center;
   color: var(--soft-text);
   font-size: 15px;
+}
+
+.site-footer p {
+  display: inline-block;
+  margin: 0;
+  padding: 10px 24px;
+  border-radius: 999px;
 }
 
 /* TABLETS AND SIDEWAYS PHONES: 900px wide or less */
@@ -573,8 +653,14 @@ body::before {
 
 /* PHONES: 600px wide or less */
 @media (max-width: 600px) {
+  .site-header {
+    padding: 8px 8px 0;
+  }
+
   .nav {
-    gap: 10px;
+    gap: 6px;
+    min-height: 64px;
+    padding: 0 9px 0 20px;
   }
 
   .nav-links {
@@ -585,7 +671,8 @@ body::before {
   .nav-links a {
     flex-direction: column;
     gap: 2px;
-    padding: 6px 9px;
+    padding: 6px 10px;
+    border-radius: 20px;
     font-size: 14px;
     line-height: 1.3;
   }
@@ -620,12 +707,24 @@ body::before {
     height: 150px;
   }
 
+  .tab-highlight {
+    border-radius: 20px;
+  }
+
   .card-body {
-    padding: 20px;
+    padding: 18px 12px 12px;
+  }
+
+  .about-text {
+    padding: 20px 22px;
+  }
+
+  .contact-list {
+    padding: 4px 22px;
   }
 
   .contact-list li {
-    margin-top: 0;
+    padding-block: 6px;
   }
 
   /* Makes the links taller, so they're easier to tap */
@@ -646,7 +745,8 @@ body::before {
   }
 
   .nav {
-    gap: 6px;
+    gap: 2px;
+    padding-left: 16px;
   }
 
   .nav-links a {
@@ -663,6 +763,24 @@ body::before {
 
   .site-header {
     position: static;
+  }
+}
+
+/* Solid panels for people who prefer less see-through, and for old browsers
+   that can't blur what's behind the glass */
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  :root[data-theme="dark"] {
+    --glass: var(--card);
+    --glass-menu: var(--card);
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root,
+  :root[data-theme="dark"] {
+    --glass: var(--card);
+    --glass-menu: var(--card);
   }
 }
 

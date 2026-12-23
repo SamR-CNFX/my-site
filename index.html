@@ -24,7 +24,7 @@
   </script>
   <!-- Connects the CSS file (the look). "?v=2" makes browsers fetch the new version
        instead of an old saved copy. Raise the number after a big change. -->
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=5">
   <!-- Connects the JavaScript files: sky.js draws the sky, main.js does the rest -->
   <script src="js/sky.js?v=3" defer></script>
   <script src="js/main.js?v=3" defer></script>
@@ -42,7 +42,7 @@
 
   <!-- MENU BAR: each href="#..." jumps to the section with that id -->
   <header class="site-header">
-    <nav class="nav container" aria-label="Main menu">
+    <nav class="nav glass" aria-label="Main menu">
       <a class="logo" href="#home">Sam</a>
       <div class="nav-links">
         <!-- The highlight that slides to the tab you're on. main.js moves it. -->
@@ -86,7 +86,7 @@
     <!-- ABOUT ME: change the words between <p> and </p> -->
     <section id="about" class="section container">
       <h2>About Me</h2>
-      <p class="about-text">
+      <p class="about-text glass">
         I'm learning to build websites at App Camp. This is my first site,
         made with HTML, CSS and JavaScript.
       </p>
@@ -97,7 +97,7 @@
       <h2>Projects</h2>
       <div class="cards">
         <!-- Day 1: text adventure game -->
-        <article class="card">
+        <article class="card glass">
           <!-- The little picture on top. aria-hidden tells screen readers to skip it. -->
           <div class="card-picture picture-game" aria-hidden="true">
             <p class="game-title">ESCAPE FROM STATION KEPLER-9</p>
@@ -117,7 +117,7 @@
         </article>
 
         <!-- Day 2: this website -->
-        <article class="card">
+        <article class="card glass">
           <div class="card-picture picture-site" aria-hidden="true">
             <div class="mini-page">
               <p>Hi, I'm Sam</p>
@@ -133,7 +133,7 @@
         </article>
 
         <!-- Maze game: the Play button opens games/maze.html -->
-        <article class="card">
+        <article class="card glass">
           <div class="card-picture picture-maze" aria-hidden="true">
             <!-- Sir Gloop collecting coins while a fire chases him -->
             <svg viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice">
@@ -184,7 +184,7 @@
         </article>
 
         <!-- Study Quest: the Play button opens study-quest/index.html -->
-        <article class="card">
+        <article class="card glass">
           <div class="card-picture picture-quest" aria-hidden="true">
             <!-- A flashcard above an XP bar, in the app's own colors -->
             <svg viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice">
@@ -212,7 +212,7 @@
           </div>
         </article>
 
-        <article class="card card-empty">
+        <article class="card card-empty glass">
           <div class="card-body">
             <h3>Coming soon</h3>
             <p>My next project will go here.</p>
@@ -226,7 +226,7 @@
     <section id="contact" class="section container">
       <h2>Contact</h2>
       <p>Want to say hello? Here's how to reach me.</p>
-      <ul class="contact-list">
+      <ul class="contact-list glass">
         <li><a href="mailto:you@example.com">you@example.com</a> (sample email)</li>
         <li><a href="https://github.com/">github.com</a> (sample link)</li>
       </ul>
@@ -235,7 +235,7 @@
 
   <!-- FOOTER: JavaScript fills in the year -->
   <footer class="site-footer">
-    <p class="container">&copy; <span id="year"></span> Sam</p>
+    <p class="glass">&copy; <span id="year"></span> Sam</p>
   </footer>
 
 </body>
