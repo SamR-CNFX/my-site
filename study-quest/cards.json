@@ -1,0 +1,102 @@
+[
+    {
+        "front": "What is the powerhouse of the cell?",
+        "back": "Mitochondria",
+        "unit": "cells"
+    },
+    {
+        "front": "What do plants use to make food from sunlight?",
+        "back": "photosynthesis",
+        "unit": "plants"
+    },
+    {
+        "front": "What part of the cell holds the DNA?",
+        "back": "nucleus",
+        "unit": "cells"
+    },
+    {
+        "front": "What gas do plants take in from the air to make food?",
+        "back": "carbon dioxide",
+        "unit": "plants"
+    },
+    {
+        "front": "What green pigment do plants use to absorb light?",
+        "back": "chlorophyll",
+        "unit": "plants"
+    },
+    {
+        "front": "What thin outer layer controls what goes in and out of a cell?",
+        "back": "cell membrane",
+        "unit": "cells"
+    },
+    {
+        "front": "What tiny parts of the cell build proteins?",
+        "back": "ribosomes",
+        "unit": "cells"
+    },
+    {
+        "front": "What part of a plant soaks up water from the soil?",
+        "back": "roots",
+        "unit": "plants"
+    },
+    {
+        "front": "What gas do plants release when they make food?",
+        "back": "oxygen",
+        "unit": "plants"
+    },
+    {
+        "front": "What tiny openings in a leaf let gases in and out?",
+        "back": "stomata",
+        "unit": "plants"
+    },
+    {
+        "front": "What is the smallest unit of life?",
+        "back": "cell",
+        "unit": "cells"
+    },
+    {
+        "front": "What jelly-like material fills the inside of a cell?",
+        "back": "cytoplasm",
+        "unit": "cells"
+    },
+    {
+        "front": "What stiff layer outside the membrane supports a plant cell?",
+        "back": "cell wall",
+        "unit": "cells"
+    },
+    {
+        "front": "In which part of a plant cell does photosynthesis happen?",
+        "back": "chloroplast",
+        "unit": "cells"
+    },
+    {
+        "front": "What part of a plant holds it up and carries water to the leaves?",
+        "back": "stem",
+        "unit": "plants"
+    },
+    {
+        "front": "What sugar do plants make during photosynthesis?",
+        "back": "glucose",
+        "unit": "plants"
+    },
+    {
+        "front": "What organ pumps blood around your body?",
+        "back": "heart",
+        "unit": "human body"
+    },
+    {
+        "front": "What organs take in oxygen when you breathe?",
+        "back": "lungs",
+        "unit": "human body"
+    },
+    {
+        "front": "What organ controls your thoughts and movements?",
+        "back": "brain",
+        "unit": "human body"
+    },
+    {
+        "front": "What is the largest organ of the human body?",
+        "back": "skin",
+        "unit": "human body"
+    }
+]

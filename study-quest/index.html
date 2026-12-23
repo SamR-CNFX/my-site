@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Quest: Biology</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='85' font-size='85'>🌿</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Title and stats: always visible -->
+  <header>
+    <h1>🌿 Study Quest</h1>
+    <div class="stats">
+      <span>Level <strong id="level">1</strong></span>
+      <span>🔥 Streak: <strong id="streak">0 days</strong></span>
+    </div>
+    <progress id="xp-bar" max="100" value="0" aria-label="XP toward the next level"></progress>
+    <p id="xp-text">0 / 100 XP</p>
+
+    <!-- How many cards are in each Leitner box -->
+    <div class="boxes">
+      <span>Box 1 <strong id="box-1">0</strong></span>
+      <span>Box 2 <strong id="box-2">0</strong></span>
+      <span>Box 3 <strong id="box-3">0</strong></span>
+      <span>Box 4 <strong id="box-4">0</strong></span>
+    </div>
+  </header>
+
+  <!-- Only one of these screens shows at a time. app.js switches them. -->
+  <main>
+
+    <!-- Shown only if cards.json can't be loaded -->
+    <section id="error-screen" class="screen" hidden>
+      <h2>I couldn't load your cards</h2>
+      <p>The game needs a small web server to read cards.json. In a terminal inside the study-quest folder, run:</p>
+      <pre>python -m http.server 8000 --bind 127.0.0.1</pre>
+      <p>Then open <a href="http://localhost:8000">http://localhost:8000</a>.</p>
+      <p>Already doing that? Check cards.json for a missing comma or quote mark.</p>
+    </section>
+
+    <!-- Menu -->
+    <section id="menu-screen" class="screen" hidden>
+      <h2>Choose your quest</h2>
+      <button id="start-flashcards" class="big-button">
+        🃏 Flashcards <span id="due-count" class="due-count"></span>
+      </button>
+      <button id="start-quiz" class="big-button">🎯 Quiz</button>
+      <button id="open-help" class="plain-button">❓ Help</button>
+    </section>
+
+    <!-- Help -->
+    <section id="help-screen" class="screen help" hidden>
+      <h2>How Study Quest works</h2>
+
+      <h3>The four boxes</h3>
+      <p>Flashcards use the Leitner box system. Cards you know well come up less often, so you spend more time on the ones you find hard. This is called spaced repetition.</p>
+      <ul>
+        <li>Every card starts in box 1.</li>
+        <li><strong>Got it:</strong> the card moves up one box.</li>
+        <li><strong>Missed it:</strong> the card goes back to box 1.</li>
+      </ul>
+      <table>
+        <thead>
+          <tr><th>Box</th><th>When its cards come up</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>Every session</td></tr>
+          <tr><td>2</td><td>Every 2 days</td></tr>
+          <tr><td>3</td><td>Every 4 days</td></tr>
+          <tr><td>4</td><td>Every week</td></tr>
+        </tbody>
+      </table>
+      <p>If you miss a card, it comes back later in the same round. Getting it right then still earns XP, but the card stays in box 1 until your next session.</p>
+      <p>Cards in box 4 stay there for as long as you keep getting them right.</p>
+      <p>The numbers under the XP bar show how many cards are in each box.</p>
+
+      <h3>Quiz</h3>
+      <p>The quiz uses all your cards, so you can play it any time. It earns XP but doesn't move cards between boxes.</p>
+
+      <h3>XP and streak</h3>
+      <p>Each right answer earns 10 XP, and every 100 XP is a new level. Answer at least one card a day to keep your streak going.</p>
+
+      <button class="menu-button">Back to menu</button>
+    </section>
+
+    <!-- Shown when no flashcards are due -->
+    <section id="caught-up-screen" class="screen" hidden>
+      <h2>You're all caught up! 🌟</h2>
+      <p id="next-review"></p>
+      <p>Want to keep going? You can play the quiz any time.</p>
+      <button class="menu-button">Back to menu</button>
+    </section>
+
+    <!-- Flashcards mode -->
+    <section id="flashcards-screen" class="screen" hidden>
+      <p id="cards-left"></p>
+      <button id="card" class="card">
+        <span id="card-side" class="card-side"></span>
+        <span id="card-text"></span>
+      </button>
+      <p id="flip-hint">Click the card to flip it</p>
+      <div id="mark-buttons" class="button-row" hidden>
+        <button id="missed-it" class="bad">Missed it</button>
+        <button id="got-it" class="good">Got it (+10 XP)</button>
+      </div>
+      <button class="menu-button">Back to menu</button>
+    </section>
+
+    <!-- Quiz mode -->
+    <section id="quiz-screen" class="screen" hidden>
+      <p id="quiz-count"></p>
+      <h2 id="question"></h2>
+      <div id="choices"></div>
+      <p id="feedback" role="status"></p>
+      <button id="next-question" hidden>Next</button>
+      <button class="menu-button">Back to menu</button>
+    </section>
+
+    <!-- End of a round -->
+    <section id="results-screen" class="screen" hidden>
+      <h2>Round complete! 🎉</h2>
+      <p id="results-score"></p>
+      <p id="results-xp"></p>
+      <button id="play-again">Play again</button>
+      <button class="menu-button">Back to menu</button>
+    </section>
+  </main>
+
+  <!-- Level-up pop-up -->
+  <dialog id="level-up">
+    <div id="confetti" aria-hidden="true"></div>
+    <h2 class="bounce">LEVEL UP!</h2>
+    <p>You reached level <strong id="new-level"></strong></p>
+    <button id="close-level-up">Continue</button>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

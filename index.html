@@ -24,7 +24,7 @@
   </script>
   <!-- Connects the CSS file (the look). "?v=2" makes browsers fetch the new version
        instead of an old saved copy. Raise the number after a big change. -->
-  <link rel="stylesheet" href="css/style.css?v=2">
+  <link rel="stylesheet" href="css/style.css?v=3">
   <!-- Connects the JavaScript files: sky.js draws the sky, main.js does the rest -->
   <script src="js/sky.js?v=2" defer></script>
   <script src="js/main.js?v=2" defer></script>
@@ -169,6 +169,35 @@
             <p class="card-note">HTML, CSS, JavaScript</p>
             <!-- target="_blank" opens the game in a new tab -->
             <a class="button play-button" href="games/maze.html" target="_blank" aria-label="Play Sir Gloop">Play</a>
+          </div>
+        </article>
+
+        <!-- Study Quest: the Play button opens study-quest/index.html -->
+        <article class="card">
+          <div class="card-picture picture-quest" aria-hidden="true">
+            <!-- A flashcard above an XP bar, in the app's own colors -->
+            <svg viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice">
+              <rect width="320" height="170" fill="#10271f"/>
+              <!-- Two cards waiting behind the front one -->
+              <rect x="96" y="28" width="128" height="80" rx="10" fill="#7ddf90" transform="rotate(-9 160 68)"/>
+              <rect x="96" y="28" width="128" height="80" rx="10" fill="#ffd166" transform="rotate(7 160 68)"/>
+              <!-- Front card with a leaf on it -->
+              <rect x="96" y="28" width="128" height="80" rx="10" fill="#f3f8f0"/>
+              <path d="M138 88C130 58 150 44 184 46C186 78 166 94 138 88z" fill="#3f9d5a"/>
+              <path d="M132 95C144 78 156 67 172 57" fill="none" stroke="#1b5c33" stroke-width="3" stroke-linecap="round"/>
+              <!-- XP bar -->
+              <rect x="70" y="132" width="180" height="12" rx="6" fill="#1b3c30"/>
+              <rect x="70" y="132" width="117" height="12" rx="6" fill="#ffd166"/>
+            </svg>
+          </div>
+          <div class="card-body">
+            <h3>Study Quest</h3>
+            <p>
+              A biology study game with flashcards and a quiz. Earn XP, level
+              up, and keep a daily streak going.
+            </p>
+            <p class="card-note">HTML, CSS, JavaScript</p>
+            <a class="button play-button" href="study-quest/index.html" target="_blank" aria-label="Play Study Quest">Play</a>
           </div>
         </article>
 
