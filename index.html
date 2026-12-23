@@ -24,10 +24,10 @@
   </script>
   <!-- Connects the CSS file (the look). "?v=2" makes browsers fetch the new version
        instead of an old saved copy. Raise the number after a big change. -->
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
   <!-- Connects the JavaScript files: sky.js draws the sky, main.js does the rest -->
-  <script src="js/sky.js?v=2" defer></script>
-  <script src="js/main.js?v=2" defer></script>
+  <script src="js/sky.js?v=3" defer></script>
+  <script src="js/main.js?v=3" defer></script>
 </head>
 <body>
 
@@ -45,9 +45,20 @@
     <nav class="nav container" aria-label="Main menu">
       <a class="logo" href="#home">Sam</a>
       <div class="nav-links">
-        <a href="#about">About</a>
-        <a href="#projects">Projects</a>
-        <a href="#contact">Contact</a>
+        <!-- The highlight that slides to the tab you're on. main.js moves it. -->
+        <span class="tab-highlight" aria-hidden="true"></span>
+        <a href="#about">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>
+          About
+        </a>
+        <a href="#projects">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 2.5 5.5 6.5 5 11l-2.5 2.5h-5L7 14c-.5-4.5 1-8.5 5-11z"/><circle cx="12" cy="9.5" r="1.8"/><path d="M7 13l-3 3.5 3.5.5M17 13l3 3.5-3.5.5M12 19v2.5"/></svg>
+          Projects
+        </a>
+        <a href="#contact">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7.5l8 5.5 8-5.5"/></svg>
+          Contact
+        </a>
       </div>
       <!-- DARK MODE BUTTON: CSS shows the moon in light mode and the sun in dark mode -->
       <button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false">

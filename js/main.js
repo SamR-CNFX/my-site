@@ -4,6 +4,7 @@ document.querySelector("#year").textContent = new Date().getFullYear();
 // 2. Highlight the menu link for the section on screen
 const sections = document.querySelectorAll("main section");
 const menuLinks = document.querySelectorAll(".nav-links a");
+const tabHighlight = document.querySelector(".tab-highlight");
 
 function highlightMenu() {
   let currentId = "home";
@@ -24,9 +25,21 @@ function highlightMenu() {
   }
 
   // Add "active" to the matching link and remove it from the others
+  let activeLink = null;
   menuLinks.forEach((link) => {
-    link.classList.toggle("active", link.getAttribute("href") === "#" + currentId);
+    const isActive = link.getAttribute("href") === "#" + currentId;
+    link.classList.toggle("active", isActive);
+    if (isActive) {
+      activeLink = link;
+    }
   });
+
+  // Slide the highlight behind the active tab, or hide it at the top of the page
+  tabHighlight.classList.toggle("showing", activeLink !== null);
+  if (activeLink) {
+    tabHighlight.style.width = activeLink.offsetWidth + "px";
+    tabHighlight.style.transform = `translateX(${activeLink.offsetLeft}px)`;
+  }
 }
 
 // Run it when the page scrolls or changes size, and once at the start

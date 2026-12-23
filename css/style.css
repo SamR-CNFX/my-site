@@ -12,6 +12,7 @@
   --button: #1f5fd0;
   --button-hover: #174aa5;
   --dashes: #c3c6cc;
+  --highlight: #e3ecfb; /* behind the tab you're on */
   --site-picture: #dce7fa;
   --sky-top: #dbe9fb; /* the background: a soft sunrise */
   --sky-bottom: #ffe9d6;
@@ -31,6 +32,7 @@
   --button: #2f6bdb;
   --button-hover: #245abf;
   --dashes: #525761;
+  --highlight: #263654;
   --site-picture: #2b3a57;
   --sky-top: #0b1020; /* the background: a night sky */
   --sky-bottom: #1a1c36;
@@ -124,26 +126,61 @@ body::before {
 }
 
 .nav-links {
+  position: relative; /* the highlight is placed inside this */
   display: flex;
-  gap: 28px;
+  gap: 6px;
 }
 
 .nav-links a {
-  padding-block: 8px;
-  border-bottom: 2px solid transparent;
+  position: relative; /* keeps the words in front of the highlight */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 8px;
   color: var(--soft-text);
   font-size: 16px;
   text-decoration: none;
+  transition: color 0.2s;
+}
+
+/* The little pictures in the tabs */
+.nav-links svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s;
+}
+
+.nav-links a:active svg {
+  transform: scale(0.85); /* a small "press" when you click */
+}
+
+/* The highlight that slides from tab to tab */
+.tab-highlight {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 8px;
+  background: var(--highlight);
+  box-shadow: inset 0 -2px var(--accent);
+  opacity: 0;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.35s, opacity 0.2s;
+}
+
+.tab-highlight.showing {
+  opacity: 1;
 }
 
 /* JavaScript adds "active" to the link for the section on screen */
 .nav-links a:hover,
 .nav-links a.active {
   color: var(--accent);
-}
-
-.nav-links a.active {
-  border-bottom-color: var(--accent);
 }
 
 /* DARK MODE BUTTON */
@@ -166,6 +203,22 @@ body::before {
   .theme-toggle:hover {
     border-color: var(--accent);
     color: var(--accent);
+  }
+
+  .nav-links a:hover svg {
+    transform: translateY(-2px);
+  }
+
+  .button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgb(20 70 170 / 0.35);
+  }
+
+  /* Project cards lift up a little. The empty one stays still. */
+  .card:not(.card-empty):hover {
+    border-color: var(--accent);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgb(10 20 50 / 0.2);
   }
 }
 
@@ -303,10 +356,24 @@ body::before {
   color: #ffffff;
   font-weight: 600;
   text-decoration: none;
+  transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
 }
 
 .button:hover {
   background: var(--button-hover);
+}
+
+.button:active {
+  transform: scale(0.97);
+}
+
+/* A small play triangle in front of the word "Play" */
+.play-button::before {
+  content: "";
+  display: inline-block;
+  margin-right: 9px;
+  border-block: 6px solid transparent;
+  border-left: 10px solid currentColor;
 }
 
 /* SECTIONS */
@@ -339,6 +406,7 @@ body::before {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--card);
+  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
 }
 
 .card-body {
@@ -505,9 +573,21 @@ body::before {
 
 /* PHONES: 600px wide or less */
 @media (max-width: 600px) {
-  .nav,
+  .nav {
+    gap: 10px;
+  }
+
   .nav-links {
-    gap: 14px;
+    gap: 0;
+  }
+
+  /* Like a phone app: the picture sits above the word */
+  .nav-links a {
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 9px;
+    font-size: 14px;
+    line-height: 1.3;
   }
 
   .logo {
@@ -565,9 +645,12 @@ body::before {
     padding-inline: 16px;
   }
 
-  .nav,
-  .nav-links {
-    gap: 12px;
+  .nav {
+    gap: 6px;
+  }
+
+  .nav-links a {
+    padding-inline: 6px;
   }
 }
 
@@ -596,5 +679,12 @@ body::before {
 
   html {
     scroll-behavior: auto;
+  }
+
+  .tab-highlight,
+  .nav-links svg,
+  .button,
+  .card {
+    transition: none;
   }
 }
