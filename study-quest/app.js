@@ -19,7 +19,7 @@ let progress = loadProgress(); // XP, streak and boxes, saved in the browser
 
 // The round being played right now
 let round = {
-  mode: "",         // "flashcards" or "quiz"
+  mode: "",         // "flashcards", "quiz" or "boss"
   queue: [],        // cards still to do; the first one is on screen
   total: 0,         // how many cards the round started with
   score: 0,         // right answers on the first try
@@ -60,15 +60,15 @@ function showScreen(id) {
 
 // Reads saved progress. If there is none, or it's damaged, starts fresh.
 function loadProgress() {
-  const fresh = { xp: 0, streak: 0, lastStudyDate: "", boxes: {} };
+  const fresh = { xp: 0, streak: 0, lastStudyDate: "", boxes: {}, badges: {} };
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
     const isGood = saved && Number.isFinite(saved.xp) && Number.isFinite(saved.streak);
     if (!isGood) {
       return fresh;
     }
-    // Saves from before the box system have no boxes, so add an empty list
-    return { ...saved, boxes: saved.boxes || {} };
+    // Older saves have no boxes or badges, so add empty lists
+    return { ...saved, boxes: saved.boxes || {}, badges: saved.badges || {} };
   } catch {
     return fresh;
   }
@@ -220,8 +220,10 @@ function showLevelUp(level) {
 
 // Shows the menu, with the number of flashcards due right now
 function showMenu() {
+  stopBossTimer(); // in case you left in the middle of a boss battle
   updateStatsBar();
   find("due-count").textContent = `${getDueCards().length} due now`;
+  showBadges();
   showScreen("menu-screen");
 }
 
@@ -419,6 +421,7 @@ function connectButtons() {
   find("next-question").addEventListener("click", showQuestion);
   find("play-again").addEventListener("click", playAgain);
   find("close-level-up").addEventListener("click", () => find("level-up").close());
+  connectBossButtons();
   for (const button of document.querySelectorAll(".menu-button")) {
     button.addEventListener("click", showMenu);
   }

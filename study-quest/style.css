@@ -240,33 +240,249 @@ button:focus-visible {
 
 /* ---------- Quiz ---------- */
 
-#choices {
+.choices {
   display: grid;
   gap: 10px;
 }
 
-#choices button {
+.choices button {
   background: var(--panel);
   color: var(--text);
 }
 
-#choices button:disabled {
+.choices button:disabled {
   cursor: default;
 }
 
-#choices button.right {
+.choices button.right {
   background: var(--good);
   color: var(--dark-text);
 }
 
-#choices button.wrong {
+.choices button.wrong {
   background: var(--bad);
   color: var(--dark-text);
 }
 
 /* Keeps its space when empty, so the page doesn't jump */
-#feedback {
+.feedback {
   min-height: 1.4em;
+}
+
+/* ---------- Boss battles ---------- */
+
+.boss-list {
+  display: grid;
+  gap: 12px;
+}
+
+.boss-button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--panel);
+  color: var(--text);
+  text-align: left;
+}
+
+.boss-button-picture {
+  font-size: 40px;
+  line-height: 1;
+}
+
+.boss-button-words {
+  display: grid;
+  gap: 4px;
+}
+
+.boss-button-badge {
+  color: var(--soft-text);
+  font-size: 16px;
+  font-weight: normal;
+}
+
+.fighters {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+/* The boss stands to the left of its health bar */
+.boss-side {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Hides the box counts and XP during a battle, so the answers fit on the screen */
+body:has(#battle-screen:not([hidden])) :is(.boxes, .stats, header progress, #xp-text) {
+  display: none;
+}
+
+.fighters p {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.boss-picture {
+  display: block;
+  font-size: 72px;
+  line-height: 1.2;
+}
+
+/* The health bars and the clock are <progress> bars in different colors.
+   Chrome, Edge and Safari use the first group of rules. Firefox uses the second. */
+.boss-health::-webkit-progress-bar,
+.my-health::-webkit-progress-bar {
+  background: var(--background);
+}
+
+.boss-health::-webkit-progress-value,
+.boss-clock.hurry::-webkit-progress-value {
+  background: var(--bad);
+}
+
+.my-health::-webkit-progress-value {
+  background: var(--good);
+}
+
+.boss-health,
+.my-health {
+  background: var(--background);
+}
+
+.boss-health::-moz-progress-bar,
+.boss-clock.hurry::-moz-progress-bar {
+  background: var(--bad);
+}
+
+.my-health::-moz-progress-bar {
+  background: var(--good);
+}
+
+.boss-clock {
+  height: 10px;
+}
+
+.boss-clock::-webkit-progress-value {
+  transition: none; /* the clock already moves smoothly */
+}
+
+.clock-row {
+  display: flex;
+  justify-content: space-between;
+}
+
+.type-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* never wider than the screen */
+  gap: 8px;
+}
+
+.type-form input {
+  flex: 2;
+  min-width: 0; /* lets it shrink on small phones */
+  padding: 12px 14px;
+  border: 2px solid var(--soft-text);
+  border-radius: 12px;
+  background: var(--text);
+  color: var(--dark-text);
+  font: inherit;
+}
+
+.type-form input:focus-visible {
+  outline: 3px solid var(--main);
+}
+
+.type-form button:disabled,
+.type-form input:disabled {
+  opacity: 0.6;
+}
+
+/* boss.js adds this for a moment to whoever got hit */
+.hit {
+  animation: hit 0.45s;
+}
+
+@keyframes hit {
+  20% { transform: translateX(-12px) rotate(-5deg); }
+  45% { transform: translateX(10px) rotate(4deg); }
+  70% { transform: translateX(-6px); }
+}
+
+.missed-cards {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--panel);
+  text-align: left;
+}
+
+.missed-cards h3 {
+  margin: 0 0 8px;
+}
+
+.missed-cards ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+/* Phones: smaller words, so you don't have to scroll while the clock ticks */
+@media (max-width: 600px) {
+  #battle-screen {
+    gap: 10px;
+  }
+
+  #battle-screen h2 {
+    font-size: 21px;
+  }
+
+  #battle-screen .boss-picture {
+    font-size: 56px;
+  }
+
+  #boss-choices button {
+    padding: 10px 14px;
+    font-size: 16px;
+  }
+}
+
+/* ---------- Badges ---------- */
+
+.badges-title {
+  margin: 10px 0 0;
+}
+
+.badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  padding: 12px 6px;
+  border: 2px solid var(--main);
+  border-radius: 12px;
+  background: var(--panel);
+  font-size: 16px;
+}
+
+.badge.locked {
+  border: 2px dashed var(--soft-text);
+  color: var(--soft-text);
+}
+
+.badge-picture {
+  display: block;
+  font-size: 32px;
 }
 
 /* ---------- Level-up pop-up ---------- */
@@ -324,6 +540,7 @@ dialog h2 {
 /* Some people set their computer to show less movement. Respect that. */
 @media (prefers-reduced-motion: reduce) {
   .flipping,
+  .hit,
   .bounce {
     animation: none;
   }

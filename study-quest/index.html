@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Study Quest: Biology</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='85' font-size='85'>🌿</text></svg>">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
@@ -47,7 +47,10 @@
         🃏 Flashcards <span id="due-count" class="due-count"></span>
       </button>
       <button id="start-quiz" class="big-button">🎯 Quiz</button>
+      <button id="open-bosses" class="big-button">⚔️ Boss Battles</button>
       <button id="open-help" class="plain-button">❓ Help</button>
+      <h3 class="badges-title">My badges</h3>
+      <ul id="badges" class="badges"></ul>
     </section>
 
     <!-- Help -->
@@ -78,6 +81,10 @@
 
       <h3>Quiz</h3>
       <p>The quiz uses all your cards, so you can play it any time. It earns XP but doesn't move cards between boxes.</p>
+
+      <h3>Boss Battles</h3>
+      <p>Each unit has a boss. You get up to 10 mixed questions, with 20 seconds for each one. Right answers hit the boss. Wrong answers, or running out of time, hit you.</p>
+      <p>Land 7 hits to win and unlock that unit's badge. If you get hit 4 times, the boss wins, but you can always try again.</p>
 
       <h3>XP and streak</h3>
       <p>Each right answer earns 10 XP, and every 100 XP is a new level. Answer at least one card a day to keep your streak going.</p>
@@ -112,9 +119,65 @@
     <section id="quiz-screen" class="screen" hidden>
       <p id="quiz-count"></p>
       <h2 id="question"></h2>
-      <div id="choices"></div>
-      <p id="feedback" role="status"></p>
+      <div id="choices" class="choices"></div>
+      <p id="feedback" class="feedback" role="status"></p>
       <button id="next-question" hidden>Next</button>
+      <button class="menu-button">Back to menu</button>
+    </section>
+
+    <!-- Choose a boss. boss.js runs these three screens. -->
+    <section id="boss-list-screen" class="screen" hidden>
+      <h2>Choose a boss</h2>
+      <div id="boss-list" class="boss-list"></div>
+      <button class="menu-button">Back to menu</button>
+    </section>
+
+    <!-- Boss battle -->
+    <section id="battle-screen" class="screen" hidden>
+      <div class="fighters">
+        <div class="boss-side">
+          <span id="boss-picture" class="boss-picture" aria-hidden="true"></span>
+          <div>
+            <p><strong id="boss-name"></strong> <span id="boss-health-text"></span></p>
+            <progress id="boss-health" class="boss-health" aria-label="Boss health"></progress>
+          </div>
+        </div>
+        <div id="my-side">
+          <p><strong>You</strong> <span id="my-health-text"></span></p>
+          <progress id="my-health" class="my-health" aria-label="Your health"></progress>
+        </div>
+      </div>
+      <div class="clock-row">
+        <span id="boss-count"></span>
+        <span id="boss-seconds"></span>
+      </div>
+      <progress id="boss-clock" class="boss-clock" aria-label="Time left"></progress>
+      <h2 id="boss-question"></h2>
+      <div id="boss-choices" class="choices"></div>
+      <form id="type-form" class="type-form" autocomplete="off" hidden>
+        <label id="type-hint" for="typed-answer"></label>
+        <div class="button-row">
+          <input id="typed-answer" type="text" autocapitalize="off" spellcheck="false" placeholder="Type your answer">
+          <button id="type-submit">Attack!</button>
+        </div>
+      </form>
+      <p id="boss-feedback" class="feedback" role="status"></p>
+      <button id="next-boss-question" hidden>Next</button>
+      <button class="menu-button">Give up and go to menu</button>
+    </section>
+
+    <!-- End of a boss battle -->
+    <section id="battle-end-screen" class="screen" hidden>
+      <span id="battle-picture" class="boss-picture bounce" aria-hidden="true"></span>
+      <h2 id="battle-title"></h2>
+      <p id="battle-message"></p>
+      <p id="battle-xp"></p>
+      <div id="missed-cards" class="missed-cards">
+        <h3>Cards to study</h3>
+        <ul id="missed-list"></ul>
+      </div>
+      <button id="fight-again">Fight again</button>
+      <button id="other-boss" class="plain-button">Choose another boss</button>
       <button class="menu-button">Back to menu</button>
     </section>
 
@@ -136,6 +199,7 @@
     <button id="close-level-up">Continue</button>
   </dialog>
 
-  <script src="app.js"></script>
+  <script src="boss.js?v=2"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
