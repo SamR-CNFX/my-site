@@ -212,6 +212,49 @@
           </div>
         </article>
 
+        <!-- Star Runner: the Play button opens games/star-runner.html -->
+        <article class="card glass">
+          <div class="card-picture picture-runner" aria-hidden="true">
+            <!-- The hoverbike on a neon road, with two drones and a data chip -->
+            <svg viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice">
+              <rect width="320" height="170" fill="#120428"/>
+              <!-- Lane lines -->
+              <path d="M110-8V170M210-8V170" stroke="#ff2bd6" stroke-width="4" stroke-dasharray="26 22"/>
+              <!-- Police drones -->
+              <g id="runner-drone" transform="translate(60 62)">
+                <path d="M-20-20L20 20M20-20L-20 20" stroke="#8a93b8" stroke-width="5"/>
+                <path d="M-30-17L-10-23M10-23L30-17M-30 23L-10 17M10 17L30 23" stroke="#fff" stroke-width="3"/>
+                <path d="M-9-17H9L17 0L9 17H-9L-17 0z" fill="#ff3344"/>
+                <circle cy="6" r="6" fill="#fff"/><circle cy="-9" r="4" fill="#2b6bff"/>
+              </g>
+              <use href="#runner-drone" x="200" y="46"/>
+              <!-- Data chip -->
+              <g transform="translate(260 40)">
+                <path d="M-20-8H20M-20 0H20M-20 8H20" stroke="#fff" stroke-width="3"/>
+                <rect x="-14" y="-14" width="28" height="28" fill="#39ff14"/>
+                <rect x="-7" y="-7" width="14" height="14" fill="#0a0220"/>
+              </g>
+              <!-- Hoverbike -->
+              <g transform="translate(160 40)">
+                <path d="M-10 84H10L0 112z" fill="#ff2bd6"/>
+                <path d="M-30 45L-21 33L-18 75L-30 81zM30 45L21 33L18 75L30 81z" fill="#00ffff"/>
+                <path d="M0 0L13 27L16 72L9 87H-9L-16 72L-13 27z" fill="#00ffff"/>
+                <path d="M-9 33H9L10 72H-10z" fill="#0a0220"/>
+                <circle cy="50" r="9" fill="#ff2bd6"/><circle cy="15" r="4" fill="#fff"/>
+              </g>
+            </svg>
+          </div>
+          <div class="card-body">
+            <h3>Star Runner</h3>
+            <p>
+              A cyberpunk dodge game. Ride a hoverbike, dodge police drones,
+              and grab data chips for points.
+            </p>
+            <p class="card-note">HTML, CSS, JavaScript</p>
+            <a class="button play-button" href="games/star-runner.html" target="_blank" aria-label="Play Star Runner">Play</a>
+          </div>
+        </article>
+
         <article class="card card-empty glass">
           <div class="card-body">
             <h3>Coming soon</h3>

@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Star Runner</title>
+  <style>
+    body { background: #05010f; color: cyan; font-family: monospace; text-align: center; margin: 10px; }
+    h1 { color: #ff2bd6; margin: 5px; }
+    p { margin: 8px; }
+    canvas { border: 2px solid cyan; }
+  </style>
+</head>
+<body>
+  <h1>STAR RUNNER</h1>
+  <canvas id="game" width="300" height="500"></canvas>
+  <p>Arrow keys or WASD to move. Dodge the red drones, grab the green chips! Chips are worth double in the green zone. Press Esc to pause and M to mute.</p>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    // ----- SETTINGS: change these to make the game yours! -----
+    const START_SPEED = 300;    // how fast things fall at the start
+    const TOP_SPEED = 650;      // the fastest they can ever fall
+    const SPEED_UP = 12;        // how much faster it gets each second
+    const GAP = 170;            // space between falling things (smaller = harder)
+    const CHIP_CHANCE = 0.3;    // 0.3 means 30% are chips, the rest are drones
+    const CHIP_POINTS = 10;
+    const VOLUME = 0.1;         // how loud the sounds are (keep it under 0.3)
+
+    const SHAKE_SIZE = 12;      // how hard the screen shakes in a crash (0 = off)
+    const GLIDE_SPEED = 25;     // how quickly the bike slides into place (smaller = floatier)
+
+    const ROAD_COLOR ="#120428";
+    const LINE_COLOR = "#ff2bd6";
+    const BIKE_COLOR = "cyan";
+    const FLAME_COLOR = "#ff2bd6";   // the engine flame and the rider's helmet
+    const DRONE_COLOR ="#ff3344";
+    const CHIP_COLOR = "#39ff14";
+
+    // ----- SIZES -----
+    const LANE_WIDTH = 100;
+    const BIKE_HEIGHT = 60;
+    const BIKE_BOTTOM = 420;    // where the bike starts, and the lowest it can go
+    const BIKE_TOP = 180;       // the highest it can go
+    const BIKE_STEP = 40;       // how far W and S move it each press
+    const BONUS_LINE = 250;     // chips are worth double when the bike's nose is above this
+    const THING_SIZE = 40;
+    const DASH_LENGTH = 30;     // how long each lane line dash is
+    const DASH_SPACING = 60;    // from the start of one dash to the start of the next
+
+    // ----- THINGS THAT CHANGE WHILE YOU PLAY -----
+    let lane, bikeY, things,score, speed, distance, gameOver, newRecord;
+    let roadOffset = 0;   // how far the lane lines have slid down
+    let started = false;  // false = still on the title screen
+    let paused = false;   // true = frozen on the pause screen
+
+    // Juice: these only change how the game looks, not the rules
+    let bikeDrawX, bikeDrawY;   // where the bike is drawn while it glides
+    let shake;                  // how much the screen is shaking right now
+    let sparks, popups;         // flying sparks and floating "+10" words
+    let crashTimer;             // seconds since the crash
+
+    // The browser remembers the high score, even after you close the game.
+    // The first time you play there isn't one yet, so we use 0.
+    // Some browsers block saving. "try" stops that from breaking the whole game.
+    function loadHighScore() {
+      try {
+        return Number(localStorage.getItem("neonCourierHighScore")) || 0;
+      } catch (error) {
+        return 0;
+      }
+    }
+
+    function saveHighScore() {
+      try {
+        localStorage.setItem("neonCourierHighScore", highScore);
+      } catch (error) {
+        // Can't save here, so the high score only lasts until you close the game
+      }
+    }
+
+    let highScore = loadHighScore();
+
+    // Set everything back to the beginning
+    function restart() {
+      lane = 1;          // 0 = left, 1 = middle, 2 = right
+      bikeY = BIKE_BOTTOM;
+      things = [];       // every drone and chip on the road
+      score = 0;
+      speed = START_SPEED;
+      distance = 0;      // how far we've gone since the last new thing
+      gameOver = false;
+      newRecord = false;
+
+      bikeDrawX = laneMiddle(lane);
+      bikeDrawY = bikeY;
+      shake = 0;
+      sparks = [];
+      popups = [];
+      crashTimer = 0;
+    }
+
+    // Runs once when you crash: did you beat the high score?
+    function endGame() {
+      gameOver = true;
+      crashSound();
+      shake = SHAKE_SIZE;
+      addSparks(laneMiddle(lane), bikeY + 20, DRONE_COLOR, 25);
+      addSparks(laneMiddle(lane), bikeY + 20, BIKE_COLOR, 25);
+      // Check the saved score again, in case another tab has beaten it
+      highScore = Math.max(highScore, loadHighScore());
+      if (score > highScore) {
+        recordSound();
+        highScore = score;
+        newRecord = true;
+        saveHighScore();
+      }
+    }
+
+    // ----- SOUND -----
+    let audio = null;     // browsers only allow sound after you press a key
+    let muted = false;
+
+    function startAudio() {
+      try {
+        if (!audio) audio = new AudioContext();
+        if (audio.state === "suspended") audio.resume();
+      } catch (error) {
+        // No sound in this browser, but the game still works
+      }
+    }
+
+    // Plays one beep that slides from one pitch to another.
+    // wave is "sine" (smooth), "square" (retro) or "sawtooth" (buzzy)
+    // wait is how many seconds to wait before it plays
+    function beep(wave, startPitch, endPitch, length, wait) {
+      if (!audio || muted) return;
+      const start = audio.currentTime + wait;
+      const sound = audio.createOscillator();
+      const volume = audio.createGain();
+      sound.type = wave;
+      sound.frequency.setValueAtTime(startPitch, start);
+      sound.frequency.exponentialRampToValueAtTime(endPitch, start + length);
+      volume.gain.setValueAtTime(VOLUME, start);
+      volume.gain.exponentialRampToValueAtTime(0.001, start + length);   // fade out
+      sound.connect(volume);
+      volume.connect(audio.destination);
+      sound.start(start);
+      sound.stop(start + length);
+    }
+
+    function moveSound() {
+      beep("sine", 300, 500, 0.08, 0);
+    }
+
+    function chipSound() {
+      beep("square", 660, 660, 0.08, 0);
+      beep("square", 990, 990, 0.12, 0.08);
+    }
+
+    function bonusSound() {
+      beep("square", 660, 660, 0.08, 0);
+      beep("square", 990, 990, 0.08, 0.08);
+      beep("square", 1320, 1320, 0.14, 0.16);
+    }
+
+    function crashSound() {
+      beep("sawtooth", 300, 40, 0.6, 0);
+      beep("square", 120, 30, 0.25, 0);   // a deep thump for the hit
+    }
+
+    function recordSound() {
+      beep("square", 523, 523, 0.12, 0.6);
+      beep("square", 659, 659, 0.12, 0.72);
+      beep("square", 784, 784, 0.12, 0.84);
+      beep("square", 1047, 1047, 0.3, 0.96);
+    }
+
+    // ----- KEYBOARD -----
+    document.addEventListener("keydown", function (event) {
+      startAudio();
+      if ((event.key === "m" || event.key === "M") && !event.repeat) muted = !muted;
+
+      if (event.key.startsWith("Arrow") || event.key === " ") {
+        event.preventDefault();   // stops the page from scrolling
+      }
+      if (!started) {
+        if (event.key === " ") started = true;
+        return;
+      }
+      if (gameOver) {
+        // Wait for the BUSTED screen, and ignore Space being held down
+        if (event.key === " " && !event.repeat && crashTimer > 0.5) restart();
+        return;
+      }
+      // Esc flips between paused and playing. event.repeat ignores holding it down
+      if (event.key === "Escape" && !event.repeat) paused = !paused;
+      if (paused) return;   // no steering while paused
+
+      // toLowerCase turns "A" into "a", so it still works with Caps Lock on
+      const key = event.key.toLowerCase();
+      const goLeft = key === "arrowleft" || key === "a";
+      const goRight = key === "arrowright" || key === "d";
+      const goUp = key === "arrowup" || key === "w";
+      const goDown = key === "arrowdown" || key === "s";
+
+      // Going up makes y smaller, because y counts down from the top
+      if (goUp && bikeY > BIKE_TOP) {
+        bikeY = bikeY - BIKE_STEP;
+        moveSound();
+      }
+      if (goDown && bikeY < BIKE_BOTTOM) {
+        bikeY = bikeY + BIKE_STEP;
+        moveSound();
+      }
+
+      if (goLeft && lane > 0) {
+        lane = lane - 1;
+        moveSound();
+      }
+      if (goRight && lane < 2) {
+        lane = lane + 1;
+        moveSound();
+      }
+    });
+
+    // Pause by itself if you click away or switch tabs
+    window.addEventListener("blur", function () {
+      if (started && !gameOver) paused = true;
+    });
+
+    // Put a new drone or chip just above the top of the road
+    function addThing() {
+      let type = "drone";
+      if (Math.random() < CHIP_CHANCE) type = "chip";
+      things.push({ type: type, lane: Math.floor(Math.random() * 3), y: -THING_SIZE });
+    }
+
+    // Is the bike high enough up the road for double points?
+    function inBonusZone() {
+      return bikeY < BONUS_LINE;
+    }
+
+    // Is this thing touching the bike?
+    function isTouching(thing) {
+      return thing.lane === lane &&
+             thing.y + THING_SIZE > bikeY &&
+             thing.y < bikeY + BIKE_HEIGHT;
+    }
+
+    // ----- UPDATE: move everything. "seconds" is the time since the last frame -----
+    function update(seconds) {
+      if (gameOver || paused) return;
+
+      // On the title screen only the road moves
+      if (!started) {
+        roadOffset = (roadOffset + speed * seconds) % DASH_SPACING;
+        return;
+      }
+
+      speed =Math.min(speed + SPEED_UP * seconds, TOP_SPEED);
+
+      // Slide the lane lines down. The % makes it loop back to 0 after each dash
+      roadOffset = (roadOffset + speed * seconds) % DASH_SPACING;
+
+      distance = distance + speed * seconds;
+      if (distance > GAP) {
+        distance = 0;
+        addThing();
+      }
+
+      for (const thing of things) {
+        thing.y = thing.y + speed * seconds;
+        if (isTouching(thing)) {
+          if (thing.type === "chip") {
+            thing.collected = true;
+            let points = CHIP_POINTS;
+            if (inBonusZone()) {
+              points = CHIP_POINTS * 2;
+              bonusSound();
+            } else {
+              chipSound();
+            }
+            score = score + points;
+            addSparks(laneMiddle(thing.lane), thing.y + 20, CHIP_COLOR, 12);
+            popups.push({ text: "+" + points, x: laneMiddle(lane), y: bikeY - 10, life: 0.7 });
+          } else {
+            endGame();
+          }
+        }
+      }
+
+      // Keep only the things still on the road that we haven't collected
+      things = things.filter(thing => !thing.collected && thing.y < canvas.height);
+    }
+
+    // ----- JUICE -----
+    // Shoots sparks out in random directions. life is how many seconds they last
+    function addSparks(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const power = 50 + Math.random() * 200;
+        sparks.push({
+          x: x, y: y, color: color, life: 0.6,
+          speedX: Math.cos(angle) * power,
+          speedY: Math.sin(angle) * power
+        });
+      }
+    }
+
+    // Moves all the juice. This keeps going after a crash, so the sparks can fly
+    function animate(seconds) {
+      if (paused) return;
+
+      // Each frame, slide the bike part of the way to where it should be
+      const glide = Math.min(1, GLIDE_SPEED * seconds);
+      bikeDrawX = bikeDrawX + (laneMiddle(lane) - bikeDrawX) * glide;
+      bikeDrawY = bikeDrawY + (bikeY - bikeDrawY) * glide;
+
+      // The shake fades away in half a second
+      shake = Math.max(0, shake - SHAKE_SIZE * 2 * seconds);
+      if (gameOver) crashTimer = crashTimer + seconds;
+
+      for (const spark of sparks) {
+        spark.x = spark.x + spark.speedX * seconds;
+        spark.y = spark.y + spark.speedY * seconds;
+        spark.life = spark.life - seconds;
+      }
+      sparks = sparks.filter(spark => spark.life > 0);
+
+      for (const popup of popups) {
+        popup.y = popup.y - 60 * seconds;
+        popup.life = popup.life - seconds;
+      }
+      popups = popups.filter(popup => popup.life > 0);
+    }
+
+    // ----- DRAW -----
+    // Draws the bike where it has glided to, leaning into turns
+    function drawPlayer() {
+      const lean = (laneMiddle(lane) - bikeDrawX) * 0.004;
+      ctx.save();
+      ctx.translate(bikeDrawX, bikeDrawY + BIKE_HEIGHT / 2);
+      ctx.rotate(lean);
+      drawBike(0, -BIKE_HEIGHT / 2);
+      ctx.restore();
+    }
+
+    function drawSparksAndPopups() {
+      for (const spark of sparks) {
+        ctx.globalAlpha = spark.life / 0.6;   // fade out
+        ctx.fillStyle = spark.color;
+        ctx.fillRect(spark.x - 2, spark.y - 2, 4, 4);
+      }
+      for (const popup of popups) {
+        ctx.globalAlpha = popup.life / 0.7;
+        drawText(popup.text, popup.x, popup.y, 20, "center");
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // The x position of the middle of a lane
+    function laneMiddle(laneNumber) {
+      return laneNumber * LANE_WIDTH + LANE_WIDTH / 2;
+    }
+
+    // Draws a filled shape by connecting dots. Each dot is [x, y].
+    // glow is how much it shines (0 = no glow)
+    function drawShape(dots, color, glow) {
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = glow;
+      ctx.beginPath();
+      for (const dot of dots) ctx.lineTo(dot[0], dot[1]);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    function drawCircle(x, y, radius, color, glow) {
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = glow;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // x is the middle of the bike, y is the top
+    function drawBike(x, y) {
+      // Engine flame: the random number makes it flicker
+      const flame = gameOver ? 0 : 10 + Math.random() * 10;
+      drawShape([[x - 7, y + 56], [x + 7, y + 56], [x, y + 58 + flame]], FLAME_COLOR, 15);
+
+      // Hover pods on each side
+      drawShape([[x - 20, y + 30], [x - 14, y + 22], [x - 12, y + 50], [x - 20, y + 54]], BIKE_COLOR, 10);
+      drawShape([[x + 20, y + 30], [x + 14, y + 22], [x + 12, y + 50], [x + 20, y + 54]], BIKE_COLOR, 10);
+
+      // Body with a pointy nose
+      drawShape([[x, y], [x + 9, y + 18], [x + 11, y + 48], [x + 6, y + 58],
+                 [x - 6, y + 58], [x - 11, y + 48], [x - 9, y + 18]], BIKE_COLOR, 15);
+
+      // Dark seat, rider's helmet and headlight
+      drawShape([[x - 6, y + 22], [x + 6, y + 22], [x + 7, y + 48], [x - 7, y + 48]], "#0a0220", 0);
+      drawCircle(x, y + 33, 6, FLAME_COLOR, 8);
+      drawCircle(x, y + 10, 3, "white", 10);
+    }
+
+    // x is the middle of the drone, y is the top
+    function drawDrone(x, y) {
+      const time = performance.now();   // milliseconds since the game opened
+
+      // Two crossed arms
+      ctx.strokeStyle = "#8a93b8";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(x - 14, y + 6);
+      ctx.lineTo(x + 14, y + 34);
+      ctx.moveTo(x + 14, y + 6);
+      ctx.lineTo(x - 14, y + 34);
+      ctx.stroke();
+
+      // A spinning propeller on the end of each arm
+      ctx.strokeStyle = "white";
+      ctx.lineWidth = 2;
+      const spin = time / 60;
+      for (const corner of [[-14, 6], [14, 6], [-14, 34], [14, 34]]) {
+        const across = Math.cos(spin) * 7;
+        const down = Math.sin(spin) * 7;
+        ctx.beginPath();
+        ctx.moveTo(x + corner[0] - across, y + corner[1] - down);
+        ctx.lineTo(x + corner[0] + across, y + corner[1] + down);
+        ctx.stroke();
+      }
+
+      // Body with a white eye
+      drawShape([[x - 6, y + 8], [x + 6, y + 8], [x + 12, y + 20],
+                 [x + 6, y + 32], [x - 6, y + 32], [x - 12, y + 20]], DRONE_COLOR, 15);
+      drawCircle(x, y + 24, 4, "white", 8);
+
+      // Police light: swaps between blue and white
+      const lightIsBlue = Math.floor(time / 300) % 2 === 0;
+      drawCircle(x, y + 13, 3, lightIsBlue ? "#2b6bff" : "white", 12);
+    }
+
+    // x is the middle of the chip, y is the top
+    function drawChip(x, y) {
+      // Little metal pins sticking out of the sides
+      ctx.fillStyle = "white";
+      for (const pinY of [13, 19, 25]) ctx.fillRect(x - 14, y + pinY, 28, 2);
+
+      drawShape([[x - 10, y + 10], [x + 10, y + 10], [x + 10, y + 30], [x - 10, y + 30]], CHIP_COLOR, 15);
+      drawShape([[x - 5, y + 15], [x + 5, y + 15], [x + 5, y + 25], [x - 5, y + 25]], "#0a0220", 0);
+    }
+
+    function drawText(text, x, y, size, align) {
+      ctx.fillStyle = "white";
+      ctx.font = size + "px monospace";
+      ctx.textAlign = align;
+      ctx.fillText(text, x, y);
+    }
+
+    function drawTitleScreen() {
+      // Darken the road, then draw the bike again so it stays bright
+      ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawBike(laneMiddle(lane), bikeY);
+
+      // The name, with a neon glow
+      ctx.shadowColor = LINE_COLOR;
+      ctx.shadowBlur = 20;
+      drawText("STAR", 150, 120, 60, "center");
+      drawText("RUNNER", 150, 180, 60, "center");
+      ctx.shadowBlur = 0;
+
+      drawText("Dodge the drones", 150, 240, 16, "center");
+      drawText("Grab the chips", 150, 265, 16, "center");
+      drawText("Best: " + highScore, 150, 310, 18, "center");
+      drawText("Press Space to start", 150, 360, 18, "center");
+      if (muted) drawText("MUTED", 290, 25, 14, "right");
+    }
+
+    function drawPauseScreen() {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.shadowColor = BIKE_COLOR;
+      ctx.shadowBlur = 20;
+      drawText("PAUSED", 150, 200, 50, "center");
+      ctx.shadowBlur = 0;
+
+      drawText("Score: " + score, 150, 245, 20, "center");
+      drawText("Press Esc to continue", 150, 295, 18, "center");
+      drawText(muted ? "Press M for sound" : "Press M to mute", 150, 325, 16, "center");
+    }
+
+    function draw() {
+      // Road and lane lines
+      ctx.fillStyle = ROAD_COLOR;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Screen shake: nudge everything by a random amount until ctx.restore()
+      ctx.save();
+      ctx.translate((Math.random() * 2 - 1) * shake, (Math.random() * 2 - 1) * shake);
+
+      ctx.fillStyle = LINE_COLOR;
+      ctx.shadowColor = LINE_COLOR;
+      ctx.shadowBlur = 10;
+      // Start one dash above the top so new ones slide in smoothly
+      for (let y = roadOffset - DASH_SPACING; y < canvas.height; y = y + DASH_SPACING) {
+        ctx.fillRect(LANE_WIDTH - 2, y, 4, DASH_LENGTH);
+        ctx.fillRect(LANE_WIDTH * 2 - 2, y, 4, DASH_LENGTH);
+      }
+      ctx.shadowBlur = 0;
+
+      // Bonus zone: a see-through green tint that gets brighter when you're in it
+      if (started) {
+        ctx.globalAlpha = inBonusZone() ? 0.2 : 0.08;
+        ctx.fillStyle = CHIP_COLOR;
+        ctx.fillRect(0, 0, canvas.width, BONUS_LINE);
+        ctx.globalAlpha = 1;
+        ctx.fillRect(0, BONUS_LINE, canvas.width, 1);
+        drawText("x2", 8, BONUS_LINE - 8, 16, "left");
+      }
+
+      for (const thing of things) {
+        if (thing.type === "drone") {
+          drawDrone(laneMiddle(thing.lane), thing.y);
+        } else {
+          drawChip(laneMiddle(thing.lane), thing.y);
+        }
+      }
+
+      if (started) {
+        drawPlayer();
+        drawSparksAndPopups();
+      }
+      ctx.restore();   // the shaking part ends here, so the words stay still
+
+      if (!started) {
+        drawTitleScreen();
+        return;
+      }
+
+      drawText("Score: "+ score, 10, 25, 18, "left");
+      drawText("Best: " + highScore, 290, 25, 18, "right");
+      if (muted) drawText("MUTED", 290, 45, 14, "right");
+
+      if (paused) drawPauseScreen();
+
+      // Wait half a second so you can see the crash first
+      if (gameOver && crashTimer > 0.5) {
+        ctx.fillStyle ="rgba(0, 0, 0, 0.7)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        drawText("BUSTED!", 150, 220, 40, "center");
+        drawText("Score: " + score, 150, 260, 20, "center");
+        if (newRecord) {
+          drawText("NEW HIGH SCORE!", 150, 290, 22, "center");
+        } else {
+          drawText("Best: " + highScore, 150, 290, 20, "center");
+        }
+        drawText("Press Space to retry", 150, 330, 18, "center");
+      }
+    }
+
+    // ----- GAME LOOP: runs about 60 times a second -----
+    let lastTime = 0;
+    function loop(time) {
+      // The 0.05 limit stops a big jump if you switch tabs and come back
+      const seconds = Math.min((time - lastTime) / 1000, 0.05);
+      lastTime = time;
+      update(seconds);
+      animate(seconds);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    restart();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
