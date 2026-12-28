@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Escape from Station Kepler-9</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh; /* leaves room for the keyboard bar on phones */
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 16px;
+      background: #07110c;
+      color: #8dffb0;
+      font: 16px/1.5 Consolas, Menlo, monospace;
+    }
+    #screen {
+      flex: 1;
+      margin: 0;
+      overflow-y: auto;
+      font: inherit;
+      white-space: pre-wrap;      /* keeps the game's line breaks, and wraps on phones */
+      overflow-wrap: anywhere;
+    }
+    form { display: flex; gap: 8px; padding-top: 12px; }
+    input, button {
+      padding: 10px 14px;
+      border: 1px solid #8dffb0;
+      border-radius: 8px;
+      background: #0d2016;
+      color: inherit;
+      font: inherit;
+    }
+    input { flex: 1; min-width: 0; }
+    button { cursor: pointer; }
+    input:disabled, button:disabled { opacity: 0.5; cursor: default; }
+    input:focus-visible, button:focus-visible { outline: 3px solid #ffd166; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <pre id="screen" role="log" tabindex="0" aria-label="Game text">Waking up the station... this can take a little while the first time.
+</pre>
+  <form id="form">
+    <input id="answer" aria-label="Type a command" placeholder="Type here, then press Enter" disabled
+           autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
+    <button id="send" disabled>Enter</button>
+  </form>
+  <button id="again" type="button" hidden>Play again</button>
+
+  <!-- Pyodide runs real Python inside the browser: https://pyodide.org -->
+  <script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"
+          integrity="sha384-0Tw0jFeRF+UzB1HbzjzDi5ZNMyMclQPHmYkEquv9V+lAj/rZBHxu1c35Uq28kDPo"
+          crossorigin="anonymous"></script>
+  <script>
+    const screenBox = document.getElementById("screen");
+    const form = document.getElementById("form");
+    const answer = document.getElementById("answer");
+    const send = document.getElementById("send");
+    const again = document.getElementById("again");
+    const SAVE_NAME = "kepler9Save";
+
+    const turnStart = document.createElement("span");   // marks where the newest message begins
+
+    let finishTyping = null;   // set while the game is waiting for the player
+
+    // What Python uses to talk to this page
+    const page = {
+      write(text) {
+        screenBox.append(text);
+        // Scroll down, but never past the start of the newest message
+        const newest = turnStart.offsetTop - screenBox.offsetTop;
+        screenBox.scrollTop = Math.min(newest, screenBox.scrollHeight);
+      },
+      // Python's input() waits here until the player presses Enter
+      readLine() {
+        answer.disabled = send.disabled = false;
+        answer.focus();
+        return new Promise(resolve => { finishTyping = resolve; });
+      },
+      // Some browsers block saving. The game still works, it just won't remember.
+      loadSave() {
+        try { return localStorage.getItem(SAVE_NAME) || ""; } catch (error) { return ""; }
+      },
+      storeSave(text) {
+        try { localStorage.setItem(SAVE_NAME, text); } catch (error) {}
+      }
+    };
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (!finishTyping) return;
+      const resolve = finishTyping;
+      const text = answer.value;
+      finishTyping = null;
+      answer.value = "";
+      screenBox.append(turnStart);
+      page.write(text + "\n");
+      resolve(text);
+    });
+
+    // This Python gets adventure.py ready for the browser. In a terminal, input()
+    // freezes the program until you type. A web page can't freeze, so every
+    // input() becomes "await input()", which lets the page keep running.
+    const SETUP = `
+import ast, os, sys
+import page
+from pyodide.code import eval_code_async
+
+FOLDER = "/kepler"
+SAVE = FOLDER + "/save.json"
+os.makedirs(FOLDER, exist_ok=True)
+
+class Screen:
+    def write(self, text):
+        page.write(text)
+        return len(text)
+    def flush(self):
+        pass
+
+sys.stdout = Screen()
+
+def remember_save():
+    if os.path.exists(SAVE):
+        with open(SAVE) as file:
+            page.storeSave(file.read())
+
+async def browser_input(prompt=""):
+    remember_save()
+    page.write(str(prompt))
+    return await page.readLine()
+
+def make_waitable(source):
+    tree = ast.parse(source)
+    functions = [node for node in tree.body if isinstance(node, ast.FunctionDef)]
+
+    # Find every function that uses input(), or uses another one that does
+    waits = {"input"}
+    def is_waiting_call(node):
+        return (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                and node.func.id in waits)
+    changed = True
+    while changed:
+        changed = False
+        for function in functions:
+            if function.name not in waits and any(map(is_waiting_call, ast.walk(function))):
+                waits.add(function.name)
+                changed = True
+
+    class AddAwait(ast.NodeTransformer):
+        def visit_Call(self, node):
+            self.generic_visit(node)
+            return ast.Await(node) if is_waiting_call(node) else node
+        def visit_FunctionDef(self, node):
+            self.generic_visit(node)
+            if node.name not in waits:
+                return node
+            return ast.AsyncFunctionDef(**dict(ast.iter_fields(node)))
+
+    return ast.unparse(ast.fix_missing_locations(AddAwait().visit(tree)))
+
+async def play(source):
+    saved = page.loadSave()
+    if saved:
+        with open(SAVE, "w") as file:
+            file.write(saved)
+    game = {"__name__": "__main__", "__file__": FOLDER + "/adventure.py",
+            "input": browser_input}
+    await eval_code_async(make_waitable(source), game)
+    remember_save()
+`;
+
+    let play = null;
+    let source = "";
+
+    async function startGame() {
+      again.hidden = true;
+      form.hidden = false;
+      screenBox.textContent = "";
+      screenBox.append(turnStart);
+      try {
+        await play(source);
+      } catch (error) {
+        console.error(error);
+        page.write("\nSomething went wrong and the game stopped. Sorry!\n");
+      }
+      answer.disabled = send.disabled = true;
+      form.hidden = true;
+      again.hidden = false;
+      again.focus();
+    }
+
+    async function load() {
+      try {
+        const response = await fetch("adventure.py");
+        if (!response.ok) throw new Error("adventure.py: " + response.status);
+        source = await response.text();
+        const python = await loadPyodide();
+        python.registerJsModule("page", page);
+        python.runPython(SETUP);
+        play = python.globals.get("play");
+      } catch (error) {
+        console.error(error);
+        page.write("\nThe game couldn't load. Check your internet and refresh the page.\n");
+        return;
+      }
+      startGame();
+    }
+
+    again.addEventListener("click", startGame);
+    load();
+  </script>
+</body>
+</html>
