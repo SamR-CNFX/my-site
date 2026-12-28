@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pokedex</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Pokedex</h1>
+    <form id="search-form">
+      <label for="search-box">Search by name</label>
+      <div class="search-row">
+        <div class="search-field">
+          <input id="search-box" type="search" placeholder="Try char or pikachu" autocomplete="off"
+                 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions">
+          <!-- app.js puts the suggestions in here -->
+          <ul id="suggestions" role="listbox" aria-label="Suggestions" hidden></ul>
+        </div>
+        <button type="submit">Search</button>
+      </div>
+    </form>
+    <button id="favorites-button" type="button">Favorites</button>
+  </header>
+
+  <main>
+    <p id="message" role="status"></p>
+    <button id="try-again" type="button" hidden>Try Again</button>
+    <div id="spinner" role="status" aria-label="Loading" hidden></div>
+
+    <!-- app.js puts the Pokemon cards in here -->
+    <div id="cards"></div>
+  </main>
+
+  <!-- The details view. It stays hidden until a card is clicked. -->
+  <dialog id="details" aria-labelledby="details-name">
+    <button id="close-details" type="button">Close</button>
+    <div id="details-content"></div>
+  </dialog>
+
+  <!-- Shows at the bottom once a Pokemon is picked to compare -->
+  <div id="compare-bar" hidden>
+    <span id="compare-text" role="status"></span>
+    <button id="compare-now" type="button">Show chart</button>
+    <button id="compare-clear" type="button">Clear</button>
+  </div>
+
+  <!-- The Compare view -->
+  <dialog id="compare" aria-labelledby="compare-title">
+    <button id="close-compare" type="button">Close</button>
+    <h2 id="compare-title"></h2>
+    <p id="chart-error" hidden>Couldn't load the chart. Check your internet and refresh the page. Here are the numbers:</p>
+    <div id="chart-box">
+      <canvas id="compare-chart" role="img" aria-label="Bar chart of both Pokémon's stats. The table below has the same numbers."></canvas>
+    </div>
+    <table id="compare-table"></table>
+  </dialog>
+
+  <!-- Chart.js draws the bar chart. "integrity" checks that the file hasn't been changed. -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"
+          integrity="sha384-b0GXujLkk9eYYSmcSfoyZbfyElGAQnDyY0skCHSG6w3JgTMFnz11ggrTAr7seu9f"
+          crossorigin="anonymous"></script>
+  <script src="app.js"></script>
+</body>
+</html>
